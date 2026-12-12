@@ -25,7 +25,7 @@
 ## Reference project (feature patterns)
 - **ierne-snooker** (`C:\CursorSites\ierne-snooker`) is the reference for comps/knockout stages, home carousel, admin fixture KO tooling, and related data-model patterns.
 - Copy **behaviour and patterns**, not wholesale file copies; keep the `crossguns` schema and Edge Function unless a migration explicitly changes them.
-- When adding or fixing layout/CSS for nav, fixture rows, and admin dialogs, **PubliiCrossguns remains the UI authority** — align with CrossGuns patterns before inventing new ones (rule #9).
+- When adding or fixing layout/CSS for nav, fixture rows, and admin dialogs, **CrossGunsSnooker remains the UI authority** — align with CrossGuns patterns before inventing new ones (rule #9).
 
 ## CrossGuns-specific UI parity
 The five public pages must keep the legacy CrossGuns behaviour:

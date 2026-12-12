@@ -7,12 +7,12 @@
   "scripts": {
     "migrate": "node scripts/migrate-sheets-to-supabase.mjs",
     "migrate:dry-run": "node scripts/migrate-sheets-to-supabase.mjs --dry-run",
-    "verify": "node scripts/verify-migration.mjs"
+    "verify": "node --env-file-if-exists=.env scripts/verify-migration.mjs"
   },
   "dependencies": {
     "pg": "^8.13.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.9"
   }
 }
