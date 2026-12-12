@@ -10,14 +10,14 @@ independent apps, each in its own Postgres schema:
 
 | Schema           | App repo        | Edge function   |
 | ---------------- | --------------- | --------------- |
-| `crossguns`      | PubliiCrossguns | `crossguns-api` |
+| `crossguns`      | CrossGunsSnooker | `crossguns-api` |
 | `ierne_snooker`  | ierne-snooker   | (ierne API)     |
 
 App code and Edge Functions stay in each app repo. The problem is **database
 migrations**: Supabase tracks **one global migration history per project**
 (`supabase_migrations.schema_migrations`), not one history per schema.
 
-When `supabase db push` runs from PubliiCrossguns, the CLI expects every
+When `supabase db push` runs from CrossGunsSnooker, the CLI expects every
 migration ever applied to that project to exist locally. Remote history
 includes ierne-only versions that are not in this repo (and vice versa),
 which produces:
@@ -115,7 +115,7 @@ That keeps local and remote migration history aligned permanently.
 
 ## One-time consolidation (when ready)
 
-1. **Merge** all migration files from PubliiCrossguns and ierne-snooker into
+1. **Merge** all migration files from CrossGunsSnooker and ierne-snooker into
    the platform repo. Deduplicate by SQL content, not just filename (some
    ierne remote IDs differ from git).
 
