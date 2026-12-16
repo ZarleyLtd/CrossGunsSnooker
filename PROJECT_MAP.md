@@ -25,7 +25,7 @@ revision is preserved as the `pre-supabase-migration` git tag.
   - `/components/`: `league-standings.js`.
   - `/pages/`: `index.js`, `fixtures.js`, `results.js`, `leagues.js`,
     `handicaps.js`, `top-breaks.js`, `under-development.js`,
-    `admin-fixtures.js`, `admin-players.js`, `admin-league-seasons.js`.
+    `admin-fixtures.js`, `admin-players.js`, `admin-competitions.js`, `admin-accounts.js`, `feedback.js`.
   - `main.js`: DOM-aware page router (loaded with `defer`).
   - `scripts.js`, `scripts.min.js`, `svg-fix.js`, `svg-map.js`: legacy theme menu helpers.
 - `/assets/images/`: branding assets (`crossguns-logo.png`, `crossguns-hero.png`)
