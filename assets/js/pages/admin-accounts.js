@@ -110,22 +110,26 @@ var AdminAccountsPage = (function () {
     load: function () {
       var me = this;
       if (typeof AdminMode === 'undefined' || !AdminMode.isUnlocked()) return Promise.resolve();
-      return Promise.all([
-        ApiClient.post('listAccounts', {}),
-        ApiClient.post('listInvites', {}),
-        ApiClient.get({ action: 'getPlayers' }),
-      ])
+      // The picker loads on its own, so a failing list never leaves it on "Loading players…".
+      var players = ApiClient.get({ action: 'getPlayers' })
+        .then(function (data) {
+          me.renderPlayerPicker((data && data.players) || []);
+        })
+        .catch(function () {
+          if (me.el.player) me.el.player.innerHTML = '<option value="">Could not load players</option>';
+        });
+      var lists = Promise.all([ApiClient.post('listAccounts', {}), ApiClient.post('listInvites', {})])
         .then(function (results) {
           me.flash('', false);
           me.accounts = results[0].accounts || [];
           me.renderAccounts(me.accounts);
           me.renderInvites(results[1].invites || []);
-          me.renderPlayerPicker(results[2].players || []);
           if (me.openAccountId) me.refreshOpenAccount(true);
         })
         .catch(function (err) {
           me.flash(err.message || 'Could not load accounts', true);
         });
+      return Promise.all([players, lists]);
     },
 
     accountById: function (id) {

@@ -1,4 +1,4 @@
-var CACHE = 'crossguns-shell-v5';
+var CACHE = 'crossguns-shell-v6';
 var SHELL = [
   './',
   './index.html',
@@ -52,7 +52,7 @@ var SHELL = [
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {
-    return cache.addAll(SHELL);
+    return cache.addAll(SHELL.map(function (url) { return new Request(url, { cache: 'reload' }); }));
   }));
   self.skipWaiting();
 });
@@ -69,7 +69,9 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   var url = new URL(event.request.url);
   if (url.origin !== self.location.origin || event.request.method !== 'GET') return;
-  event.respondWith(fetch(event.request).then(function (response) {
+  // no-cache: ask the server every time (a 304 when unchanged), so a page and its
+  // scripts never mix versions from the browser's 10-minute HTTP cache.
+  event.respondWith(fetch(event.request, { cache: 'no-cache' }).then(function (response) {
     var copy = response.clone();
     caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
     return response;
