@@ -1,6 +1,6 @@
 # Accounts up to date with the spec, feedback reports, and confirm dialog
 
-Status: **C merged** (PR #2, 16 Dec 2026). **A merged** (PR #3, 16 Dec 2026; the picker fix and service-worker revalidation in PR #4); phone test (A8) still to do. **B built** on branch `feedback-reports` (16 Dec 2026): table, bucket and server deployed, client not yet merged, phone test (B11) still to do.
+Status: **C merged** (PR #2, 16 Dec 2026). **A merged** (PR #3, 16 Dec 2026; the picker fix and service-worker revalidation in PR #4); phone test (A8) passed. **B merged** (PR #5, layout fixes in PR #6, 16 Dec 2026); phone test (B11) passed. Plan complete.
 
 Three pieces of work:
 
