@@ -1063,3 +1063,17 @@
 .code-dialog__label { margin: 0.4rem 0 0; font-size: 0.92em; }
 .code-dialog__expires { margin: 0.4rem 0 1rem; color: var(--gray); font-size: 0.88em; text-align: center; }
 .code-dialog__share { font-weight: 600; }
+
+/* Add several (Manage Players, Manage Fixtures): a dialog with a box to paste lines into. */
+.admin-fixtures-toolbar__actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-left: auto; }
+.admin-fixtures-toolbar .admin-fixtures-toolbar__actions .btn { margin: 0; }
+dialog.admin-bulk-dialog { max-width: min(94vw, 32rem); }
+.admin-bulk-dialog__hint, .admin-bulk-dialog__note { margin: 0 0 0.9rem; color: var(--gray); font-size: 0.92em; line-height: 1.45; }
+.admin-bulk-dialog__hint strong { color: var(--text-color); }
+.admin-bulk-dialog__field { margin: 0 0 0.9rem; }
+.admin-bulk-dialog__field label { display: block; margin: 0 0 0.3rem; font-weight: 600; }
+.admin-bulk-dialog__field textarea { display: block; width: 100%; box-sizing: border-box; min-height: 12rem; resize: vertical; font: inherit; font-size: 0.95em; line-height: 1.4; }
+.admin-bulk-dialog__field--inline { display: flex; align-items: center; gap: 0.75rem; }
+.admin-bulk-dialog__field--inline label { margin: 0; }
+.admin-bulk-dialog .msg { white-space: pre-line; text-align: left; }
+.admin-bulk-dialog input[type="date"] { background: var(--page-bg); color: var(--text-color); border: 1px solid var(--light); color-scheme: light dark; padding: 0.35rem 0.6rem; font: inherit; }

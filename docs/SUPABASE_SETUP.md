@@ -146,6 +146,8 @@ club PIN; rotating it invalidates existing tokens. If the secret is unset,
 | `upsertSeason`         | `seasonId`, `name`, optional `startsOn`, `endsOn`, `isCurrent` |
 | `upsertLeague`         | `leagueId`, `name`, `displayOrder` |
 | `upsertFixture`        | optional `fixtureId`; `seasonId`, `stage` (`league` \| `knockout`), `roundLabel`, `playerAId`, `playerBId`; `leagueId` required when `stage` is `league`; optional `matchDate`, `sortOrder`, `scoreA`, `scoreB` |
+| `addPlayers`           | Manage Players → Add several. `rows: [{ name, handicap?, line? }]`, `effectiveDate` (`YYYY-MM-DD`, required when any row has a handicap). At most 200 rows. Names already in `players` (any case) are skipped and their handicaps left alone; `player_id` is the name slugified, with `_2`, `_3` … on a clash. One transaction. Returns `{ added: [names], skipped: [names] }` |
+| `addFixtures`          | Manage Fixtures → Add several. `seasonId`, `fixtures: [{ line?, stage, leagueId?, roundLabel, sortOrder, playerAId, playerBId, bestOf }]`, at most 300. The page works out each league fixture's group from its players, and each knockout round's stage from its number of players; the server checks again (stage suits the comp, group is in the comp, week is a whole number, knockout codes valid and unused, no stage that already has fixtures, no repeated pairing, players exist) and inserts all or none. Returns `{ created }` |
 | `updateFixtureResult`  | `fixtureId`, `scoreA`, `scoreB` (null/empty allowed per league rules); optional `matchDate` (`YYYY-MM-DD`) - omit to leave `match_date` unchanged |
 | `upsertBreak`          | optional `breakId`; `fixtureId`, `playerId`, `value` (1-155) |
 | `deleteBreak`          | `breakId` |

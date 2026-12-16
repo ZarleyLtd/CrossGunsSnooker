@@ -12,6 +12,50 @@ var AdminFixturesPage = (function () {
     return p.league != null ? p.league : p.leagueId || p.groupId || p.group;
   }
 
+  /** Comma, or tab when the line has one (a copy from a spreadsheet). */
+  function splitCells(line) {
+    return line.split(line.indexOf('\t') !== -1 ? '\t' : ',').map(function (c) {
+      return c.trim();
+    });
+  }
+
+  function isBye(name) {
+    return /^bye$/i.test(String(name || '').trim());
+  }
+
+  /** Lines of "number, player, opponent" → { rows: [{ line, num, a, b }], errors }. */
+  function parseFixtureLines(text, numberWord) {
+    var rows = [];
+    var errors = [];
+    String(text || '').split(/\r?\n/).forEach(function (line, i) {
+      if (!line.trim()) return;
+      var n = i + 1;
+      var cells = splitCells(line);
+      while (cells.length > 3 && cells[cells.length - 1] === '') cells.pop();
+      if (cells.length !== 3 || !cells[0] || !cells[1] || !cells[2]) {
+        errors.push('Line ' + n + ': needs ' + numberWord + ', player, opponent');
+        return;
+      }
+      if (!/^\d+$/.test(cells[0]) || parseInt(cells[0], 10) < 1) {
+        errors.push('Line ' + n + ': the ' + numberWord + ' "' + cells[0] + '" is not a whole number of 1 or more');
+        return;
+      }
+      rows.push({ line: n, num: parseInt(cells[0], 10), a: cells[1].replace(/\s+/g, ' '), b: cells[2].replace(/\s+/g, ' ') });
+    });
+    return { rows: rows, errors: errors };
+  }
+
+  /** The smallest knockout stage that holds this many players (2 × its matches), or null. */
+  function stageForPlayerCount(count) {
+    var stages = KnockoutRounds.adminStages().slice().sort(function (a, b) {
+      return a.matchCount - b.matchCount;
+    });
+    for (var i = 0; i < stages.length; i++) {
+      if (count <= stages[i].matchCount * 2) return stages[i];
+    }
+    return null;
+  }
+
   var self = {
     seasons: [],
     leagues: [],
@@ -50,6 +94,273 @@ var AdminFixturesPage = (function () {
       this.el.pb = document.getElementById('adminFxPb');
       this.el.deleteBtn = document.getElementById('adminFxDeleteBtn');
       this.el.dialogMsg = document.getElementById('adminFxDialogMsg');
+      this.el.bulkBtn = document.getElementById('adminFxBulkBtn');
+      this.el.bulkDialog = document.getElementById('adminFxBulkDialog');
+      this.el.bulkForm = document.getElementById('adminFxBulkForm');
+      this.el.bulkHint = document.getElementById('adminFxBulkHint');
+      this.el.bulkLines = document.getElementById('adminFxBulkLines');
+      this.el.bulkBestOf = document.getElementById('adminFxBulkBestOf');
+      this.el.bulkMsg = document.getElementById('adminFxBulkMsg');
+    },
+
+    bulkFlash: function (text, isErr) {
+      var m = this.el.bulkMsg;
+      if (!m) return;
+      m.textContent = text || '';
+      m.className = 'msg' + (isErr ? ' msg--warning' : ' msg--success');
+      m.hidden = !text;
+    },
+
+    openBulk: function () {
+      if (!this.el.bulkDialog) return;
+      if (!this.currentSeasonId()) {
+        this.flash('Select a comp first.', true);
+        return;
+      }
+      var ko = this.isKnockoutComp();
+      this.el.bulkHint.innerHTML = ko
+        ? 'One match per line: <strong>round, player, opponent</strong>, e.g. <strong>1, Joe Davis, Steve Davis</strong>. ' +
+          'Write <strong>Bye</strong> for a player with no match (<strong>1, Jimmy White, Bye</strong>). ' +
+          'The number of players in a round decides which round it is: 2 is the Final, 3–4 a Semi Final, ' +
+          '5–8 a Quarter Final, 9–16 Last 16, 17–32 Last 32. Names must be players in this comp.'
+        : 'One match per line: <strong>week, player, opponent</strong>, e.g. <strong>3, Joe Davis, Steve Davis</strong>. ' +
+          'Each match goes in the group both players are in. Names must be players in this comp.';
+      this.el.bulkLines.placeholder = ko
+        ? '1, Joe Davis, Steve Davis\n1, Jimmy White, Bye'
+        : '1, Joe Davis, Steve Davis\n1, Jimmy White, Ray Reardon';
+      this.el.bulkLines.value = '';
+      this.el.bulkBestOf.value = '3';
+      this.bulkFlash('', false);
+      if (typeof this.el.bulkDialog.showModal === 'function') this.el.bulkDialog.showModal();
+      this.el.bulkLines.focus();
+    },
+
+    closeBulk: function () {
+      if (this.el.bulkDialog && typeof this.el.bulkDialog.close === 'function') this.el.bulkDialog.close();
+    },
+
+    /** Name → the comp's player, by name, ignoring case. Returns { player } or { error }. */
+    bulkPlayerResolver: function () {
+      var byName = {};
+      (this.seasonPlayers || []).forEach(function (p) {
+        if (!p || !p.playerId || KnockoutRounds.isWinnerOfPlayerId(p.playerId)) return;
+        var k = String(p.playerName || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (!k) return;
+        (byName[k] = byName[k] || []).push(p);
+      });
+      return function (name) {
+        var list = byName[String(name).toLowerCase()] || [];
+        if (!list.length) return { error: 'no player called "' + name + '" in this comp' };
+        if (list.length > 1) return { error: '"' + name + '" matches more than one player' };
+        return { player: list[0] };
+      };
+    },
+
+    groupName: function (leagueId) {
+      var L = this.leagueById(leagueId);
+      return L && L.name ? L.name : 'group ' + leagueId;
+    },
+
+    /** League lines → fixtures, or errors. */
+    planLeagueFixtures: function (rows, bestOf) {
+      var me = this;
+      var resolve = me.bulkPlayerResolver();
+      var errors = [];
+      var fixtures = [];
+      rows.forEach(function (r) {
+        var pre = 'Line ' + r.line + ': ';
+        if (isBye(r.a) || isBye(r.b)) {
+          errors.push(pre + 'Bye is only for knockout comps');
+          return;
+        }
+        var ra = resolve(r.a);
+        var rb = resolve(r.b);
+        if (ra.error) errors.push(pre + ra.error);
+        if (rb.error) errors.push(pre + rb.error);
+        if (ra.error || rb.error) return;
+        if (ra.player.playerId === rb.player.playerId) {
+          errors.push(pre + 'both players are the same');
+          return;
+        }
+        var la = String(playerLeague(ra.player) || '');
+        var lb = String(playerLeague(rb.player) || '');
+        if (la !== lb) {
+          errors.push(pre + ra.player.playerName + ' is in ' + me.groupName(la) + ' but ' + rb.player.playerName + ' is in ' + me.groupName(lb));
+          return;
+        }
+        fixtures.push({
+          line: r.line,
+          stage: 'league',
+          leagueId: la,
+          roundLabel: String(r.num),
+          sortOrder: me.leagueSortOrder(la, r.num),
+          playerAId: ra.player.playerId,
+          playerBId: rb.player.playerId,
+          bestOf: bestOf,
+        });
+      });
+      return { fixtures: fixtures, errors: errors, summary: '' };
+    },
+
+    /** Knockout lines → fixtures, or errors. Each round's size picks its stage. */
+    planKnockoutFixtures: function (rows, bestOf) {
+      var me = this;
+      var resolve = me.bulkPlayerResolver();
+      var errors = [];
+      var rounds = {};
+      rows.forEach(function (r) {
+        (rounds[r.num] = rounds[r.num] || []).push(r);
+      });
+      var used = {};
+      (me.fixturesLoaded || []).forEach(function (f) {
+        if (f['Stage'] !== 'knockout') return;
+        var s = KnockoutRounds.parseStageMatch(f['Game Week']).stageId;
+        if (s) used[s] = true;
+      });
+      var fixtures = [];
+      var summary = [];
+      var prev = null;
+      Object.keys(rounds)
+        .map(Number)
+        .sort(function (a, b) {
+          return a - b;
+        })
+        .forEach(function (num) {
+          var lines = rounds[num];
+          var seen = {};
+          var matches = [];
+          var byes = 0;
+          var ok = true;
+          lines.forEach(function (r) {
+            var pre = 'Line ' + r.line + ': ';
+            var a = r.a;
+            var b = r.b;
+            if (isBye(a) && isBye(b)) {
+              errors.push(pre + 'only one side can be a Bye');
+              ok = false;
+              return;
+            }
+            if (isBye(a)) {
+              a = r.b;
+              b = r.a;
+            }
+            var ra = resolve(a);
+            var rb = isBye(b) ? null : resolve(b);
+            if (ra.error) errors.push(pre + ra.error);
+            if (rb && rb.error) errors.push(pre + rb.error);
+            if (ra.error || (rb && rb.error)) {
+              ok = false;
+              return;
+            }
+            if (rb && ra.player.playerId === rb.player.playerId) {
+              errors.push(pre + 'both players are the same');
+              ok = false;
+              return;
+            }
+            [ra.player].concat(rb ? [rb.player] : []).forEach(function (p) {
+              if (seen[p.playerId]) {
+                errors.push(pre + p.playerName + ' is in round ' + num + ' twice');
+                ok = false;
+              }
+              seen[p.playerId] = true;
+            });
+            if (!rb) {
+              byes++;
+              return;
+            }
+            matches.push({ line: r.line, a: ra.player.playerId, b: rb.player.playerId });
+          });
+          if (!ok) return;
+          var players = matches.length * 2 + byes;
+          var stage = players >= 2 ? stageForPlayerCount(players) : null;
+          var where = 'Round ' + num + ' (' + players + ' player' + (players === 1 ? '' : 's') + ')';
+          if (!matches.length) {
+            errors.push(where + ': needs at least one match');
+            return;
+          }
+          if (!stage) {
+            errors.push(where + ': a knockout round can have at most 32 players');
+            return;
+          }
+          if (prev && stage.sortKey <= prev.stage.sortKey) {
+            errors.push(where + ' would be a ' + stage.label + ', which must come before round ' + prev.num + ' (' + prev.stage.label + ')');
+            return;
+          }
+          if (used[stage.id]) {
+            errors.push(where + ' would be a ' + stage.label + ', but this comp already has ' + stage.label + ' fixtures');
+            return;
+          }
+          prev = { num: num, stage: stage };
+          matches.forEach(function (m, i) {
+            var code = KnockoutRounds.codeForStageMatch(stage.id, i + 1);
+            fixtures.push({
+              line: m.line,
+              stage: 'knockout',
+              roundLabel: code,
+              sortOrder: KnockoutRounds.sortOrderFor(code),
+              playerAId: m.a,
+              playerBId: m.b,
+              bestOf: bestOf,
+            });
+          });
+          summary.push(
+            'round ' + num + ' as ' + stage.label + ' (' + matches.length + ' match' + (matches.length === 1 ? '' : 'es') +
+              (byes ? ', ' + byes + ' bye' + (byes === 1 ? '' : 's') : '') + ')'
+          );
+        });
+      return { fixtures: fixtures, errors: errors, summary: summary.join('; ') };
+    },
+
+    saveBulk: function (e) {
+      if (e) e.preventDefault();
+      var me = this;
+      if (me._bulkBusy) return;
+      var seasonId = me.currentSeasonId();
+      if (!seasonId) {
+        me.bulkFlash('Select a comp first.', true);
+        return;
+      }
+      var ko = me.isKnockoutComp();
+      var parsed = parseFixtureLines(me.el.bulkLines.value, ko ? 'round' : 'week');
+      if (!parsed.errors.length && !parsed.rows.length) {
+        me.bulkFlash('Enter at least one match.', true);
+        return;
+      }
+      var bestOf = parseInt(me.el.bulkBestOf.value, 10);
+      if (!Number.isFinite(bestOf) || bestOf < 1 || bestOf > 9 || bestOf % 2 === 0) {
+        me.bulkFlash('Best of must be an odd number from 1 to 9.', true);
+        return;
+      }
+      var plan = ko
+        ? me.planKnockoutFixtures(parsed.rows, bestOf)
+        : me.planLeagueFixtures(parsed.rows, bestOf);
+      // Every problem at once, in line order ("Round N" problems last).
+      var lineOf = function (s) {
+        var m = /^Line (\d+):/.exec(s);
+        return m ? parseInt(m[1], 10) : Infinity;
+      };
+      var errors = parsed.errors.concat(plan.errors).sort(function (a, b) {
+        return lineOf(a) - lineOf(b);
+      });
+      if (errors.length) {
+        me.bulkFlash(errors.slice(0, 10).join('\n') + (errors.length > 10 ? '\n…and ' + (errors.length - 10) + ' more' : ''), true);
+        return;
+      }
+      me._bulkBusy = true;
+      me.bulkFlash('Adding…', false);
+      ApiClient.post('addFixtures', { seasonId: seasonId, fixtures: plan.fixtures })
+        .then(function (r) {
+          var n = r.created != null ? r.created : plan.fixtures.length;
+          me.closeBulk();
+          me.flash(n + ' fixture' + (n === 1 ? '' : 's') + ' added' + (plan.summary ? ': ' + plan.summary : '') + '.', false);
+          return me.reloadFixtures();
+        })
+        .catch(function (err) {
+          me.bulkFlash(err.message || String(err), true);
+        })
+        .then(function () {
+          me._bulkBusy = false;
+        });
     },
 
     flash: function (text, isErr) {
@@ -910,6 +1221,22 @@ var AdminFixturesPage = (function () {
       if (this.el.addBtn) {
         this.el.addBtn.addEventListener('click', function () {
           me.openDialogAdd();
+        });
+      }
+      if (this.el.bulkBtn) {
+        this.el.bulkBtn.addEventListener('click', function () {
+          me.openBulk();
+        });
+      }
+      if (this.el.bulkForm) {
+        this.el.bulkForm.addEventListener('submit', function (e) {
+          me.saveBulk(e);
+        });
+      }
+      var bulkCancel = document.getElementById('adminFxBulkCancel');
+      if (bulkCancel) {
+        bulkCancel.addEventListener('click', function () {
+          me.closeBulk();
         });
       }
       if (this.el.stage) {

@@ -1,6 +1,6 @@
 # Menu tidy-up, "Add several" for players and fixtures, and non-player accounts
 
-Status: **A and B built** on branch `menu-and-bulk-removal` (16 Dec 2026), not yet merged. C and D planned.
+Status: **A and B built** (PR #10, not yet merged). **C built** on branch `add-several`, stacked on #10, and `crossguns-api` deployed with `addPlayers` and `addFixtures` (16 Dec 2026). D planned.
 
 Four pieces of work, each one PR:
 
@@ -59,7 +59,17 @@ The server has no bulk endpoints (the pages called `upsertPlayer`, `upsertHandic
 
 The model is Alex: an **Add several** button next to the Add button opens a dialog with a textarea. One line per item. Submitting makes **one** API call that checks every line and adds all of them in one transaction, or adds nothing and lists the problems (`../Alex/assets/js/pages/players.js` `openBulk`, `../Alex/assets/js/pages/competitions.js` `openPasteFixtures`, and `bulkAddPlayers` / `bulkAddFixtures` on its server). Lines are split on a comma, or on a tab when the line has one, so a copy from a spreadsheet works. Blank lines are ignored.
 
-CrossGuns' dialogs are native `<dialog>` elements in the page (like `#admin-fixture-dialog`). Use the same, styled like the existing fixture dialog, with the dialog's own message line for errors and a `BriefMessage` ("12 players added") after it closes.
+CrossGuns' dialogs are native `<dialog>` elements in the page (like `#admin-fixture-dialog`). Use the same, styled like the existing fixture dialog, with the dialog's own message line for errors.
+
+**As built (16 Dec 2026):**
+
+- After it closes, the result goes in the page's own message line ("3 players added. Already in the list, so skipped: Joe Davis.", "5 fixtures added: round 1 as Quarter Final (3 matches, 1 bye); round 2 as Semi Final (2 matches)."), not a `BriefMessage`, which these pages don't load.
+- All problems are listed at once, in line order.
+- Tested:
+  - The server handlers, taken out of `index.ts` and run in Node against a fake database (18 checks).
+  - Both dialogs in headless Edge with the API stubbed, at desktop and phone width.
+  - The deployed function refuses both actions without admin.
+  - Not yet tested: an add against the live database.
 
 ### C1. Manage Players: Add several
 
