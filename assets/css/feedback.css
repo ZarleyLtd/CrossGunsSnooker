@@ -199,3 +199,21 @@ button.feedback-fab[type=button]:active {
 .feedback-detail__pic.is-new .feedback-detail__pens::after { content: 'New: Save to keep it'; }
 .feedback-detail__attach { align-self: flex-end; margin: 0; }
 .feedback-detail__attach .btn { width: auto; margin: 0; }
+
+/* The report window's ? and × sit in its top corners, level with the title (the theme's button
+   margins and the window's padding pushed them in). */
+.admin-modal--dark .admin-modal__dialog.feedback-detail { padding-top: 0.9rem; }
+.feedback-detail .admin-modal__header > .help-toggle,
+.feedback-detail .admin-modal__header > .admin-modal__close {
+  top: calc((100% - 0.85em) / 2);
+  transform: translateY(-50%);
+  margin: 0;
+}
+.feedback-detail .admin-modal__header > .help-toggle { left: -1.2rem; }
+.feedback-detail .admin-modal__header > .admin-modal__close { right: -1.2rem; }
+
+/* A little space between the description and the pictures. */
+#feedbackPics { margin-top: 0.75rem; }
+
+/* Drawing view: the theme gives a button after a button a margin, which put Undo lower than Clear and Done. */
+.feedback-mark .feedback-mark__btn { margin: 0; }
