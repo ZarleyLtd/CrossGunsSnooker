@@ -1,4 +1,4 @@
-var CACHE = 'crossguns-shell-v12';
+var CACHE = 'crossguns-shell-v13';
 var SHELL = [
   './',
   './index.html',

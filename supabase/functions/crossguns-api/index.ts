@@ -2140,27 +2140,33 @@ async function resultEnteredByLabel(
   admin: boolean,
   sessionToken: string | undefined,
 ): Promise<string> {
-  if (admin || !editorPlayerId) return "Admin";
+  if (admin) return "Admin";
   const sql = db();
-  const rows = await sql<{ player_name: string }[]>`
-    select player_name from crossguns.players where player_id = ${editorPlayerId}
-  `;
-  const name = String(rows[0]?.player_name || "").trim();
-  if (name) return name;
+  if (editorPlayerId) {
+    const rows = await sql<{ player_name: string }[]>`
+      select player_name from crossguns.players where player_id = ${editorPlayerId}
+    `;
+    const name = String(rows[0]?.player_name || "").trim();
+    if (name) return name;
+  }
+  // No player name: a non-player account (approver or admin) is shown by its nickname.
   const actor = await readPlayerSession(sql, sessionToken);
-  return actor?.handle || "Player";
+  return actor?.handle || (editorPlayerId ? "Player" : "Admin");
 }
 
 async function resultApprovedByLabel(envelope: PostEnvelope): Promise<string> {
   const session = typeof envelope.sessionToken === "string" ? envelope.sessionToken.trim() : "";
   if (session) {
     const actor = await readPlayerSession(db(), session);
-    if (actor && (actor.isAdmin || actor.isApprover) && actor.playerId) {
-      const rows = await db()<{ player_name: string }[]>`
-        select player_name from crossguns.players where player_id = ${actor.playerId}
-      `;
-      const name = String(rows[0]?.player_name || "").trim();
-      if (name) return name;
+    if (actor && (actor.isAdmin || actor.isApprover)) {
+      if (actor.playerId) {
+        const rows = await db()<{ player_name: string }[]>`
+          select player_name from crossguns.players where player_id = ${actor.playerId}
+        `;
+        const name = String(rows[0]?.player_name || "").trim();
+        if (name) return name;
+      }
+      // A non-player account is shown by its nickname.
       if (actor.handle) return actor.handle;
     }
   }

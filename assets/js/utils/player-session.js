@@ -1,6 +1,7 @@
 // Player identity (the shared Connect-style account pattern, cursor-sites-shared/account/USER_ACCOUNT.md):
-// an admin's one-time invite names the player; the player picks a nickname and password and can
-// then Connect on any device. The public site stays readable without a session.
+// an admin's one-time invite names the player (or names none, for a non-player account that may be
+// an approver or an admin); they pick a nickname and password and can then Connect on any device.
+// The public site stays readable without a session.
 // An account marked admin can open admin pages while that session is signed in.
 //
 // People see "nickname"; the API field and the ?handle= link parameter stay `handle`.
@@ -30,7 +31,8 @@ var PlayerSession = {
       var raw = localStorage.getItem(this.ACCOUNT_KEY);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.playerId || !parsed.handle) return null;
+      // A non-player account has no playerId, so only the nickname is required.
+      if (!parsed || !parsed.handle) return null;
       return parsed;
     } catch (e) {
       return null;
@@ -51,7 +53,7 @@ var PlayerSession = {
 
   playerId: function () {
     var account = this.account();
-    return account ? String(account.playerId) : '';
+    return account && account.playerId ? String(account.playerId) : '';
   },
 
   dispatchChange: function () {
@@ -230,10 +232,6 @@ var PlayerSession = {
         '<p id="player-register-other" class="player-dialog__warning" hidden></p>' +
         this.field('player-register-code', 'Invite code', 'text', 'one-time-code', 'data-help="sheet.regCode" required maxlength="12" autocapitalize="characters" spellcheck="false"') +
         '<p id="player-register-invite" class="player-dialog__invite" data-help="sheet.invitePreview" aria-live="polite" hidden></p>' +
-        '<div id="player-register-player-row" hidden>' +
-        '<p><label for="player-register-player">You are</label></p>' +
-        '<p><select id="player-register-player" data-help="sheet.playerPick" class="admin-unlock-dialog__input"><option value="">Loading players…</option></select></p>' +
-        '</div>' +
         this.field('player-register-handle', 'Choose a nickname', 'text', 'username', 'data-help="sheet.handle" required ' + NICK) +
         '<p class="player-dialog__hint">3 to 20 letters or digits, no spaces. Others will see it.</p>' +
         this.field('player-register-password', 'Choose a password', 'password', 'new-password', 'data-help="sheet.password" required minlength="8" maxlength="72"') +
@@ -346,10 +344,6 @@ var PlayerSession = {
         handle: document.getElementById('player-register-handle').value,
         password: password,
       };
-      // Only invites made before Dec 2026 have no player: then the picker shows.
-      if (!document.getElementById('player-register-player-row').hidden) {
-        payload.playerId = document.getElementById('player-register-player').value;
-      }
       self.setMsg('player-register-msg', 'Registering…', false);
       ApiClient.post('register', payload)
         .then(function (r) {
@@ -482,7 +476,6 @@ var PlayerSession = {
   openRegister: function (code) {
     this.setMsg('player-register-msg', '', false);
     this.setHint('player-register-invite', '');
-    document.getElementById('player-register-player-row').hidden = true;
     document.getElementById('player-register-intro').textContent = code
       ? 'Your invite code is filled in. Choose a nickname and a password.'
       : 'An admin sends you an invite. Choose a nickname and a password.';
@@ -499,7 +492,7 @@ var PlayerSession = {
     }
   },
 
-  /** Says which player the typed or linked invite code registers (no sign-in needed). */
+  /** Says which player (or non-player account) the typed or linked invite code registers (no sign-in needed). */
   previewInvite: function () {
     var self = this;
     var code = String(document.getElementById('player-register-code').value || '').trim();
@@ -511,45 +504,19 @@ var PlayerSession = {
         if (code !== self._previewedCode) return;
         var invite = (r && r.invite) || {};
         if (invite.playerName) {
-          document.getElementById('player-register-player-row').hidden = true;
           self.setHint('player-register-invite', 'You are registering as <strong>' + self.esc(invite.playerName) + '</strong>.');
         } else {
-          self.setHint('player-register-invite', 'Choose which player you are.');
-          self.loadPlayerPicker();
+          var role = invite.role === 'admin' ? 'an admin' : invite.role === 'approver' ? 'an approver' : '';
+          self.setHint(
+            'player-register-invite',
+            'You are registering an account that is not a player in the league' +
+              (role ? ', as <strong>' + role + '</strong>' : '') + '.'
+          );
         }
       })
       .catch(function (err) {
         if (code !== self._previewedCode) return;
         self.setHint('player-register-invite', self.esc((err && err.message) || 'Invite code not recognised'));
-      });
-  },
-
-  /** Only for invites made before Dec 2026, which don't name a player. */
-  loadPlayerPicker: function () {
-    var self = this;
-    var row = document.getElementById('player-register-player-row');
-    var select = document.getElementById('player-register-player');
-    row.hidden = false;
-    select.innerHTML = '<option value="">Loading players…</option>';
-    ApiClient.get({ action: 'getPlayers' })
-      .then(function (r) {
-        var players = (r.players || []).filter(function (p) {
-          return p && p.playerId && !p.claimed && String(p.playerId).indexOf('wo:') !== 0;
-        });
-        if (!players.length) {
-          select.innerHTML = '<option value="">No unclaimed players</option>';
-          return;
-        }
-        select.innerHTML =
-          '<option value="">Choose your name</option>' +
-          players
-            .map(function (p) {
-              return '<option value="' + self.esc(p.playerId) + '">' + self.esc(p.playerName || p.playerId) + '</option>';
-            })
-            .join('');
-      })
-      .catch(function () {
-        select.innerHTML = '<option value="">Could not load players</option>';
       });
   },
 
@@ -576,7 +543,7 @@ var PlayerSession = {
     }
     document.getElementById('player-account-title').textContent = 'Connected as ' + account.handle;
     var bits = [];
-    if (account.playerName) bits.push(account.playerName);
+    bits.push(account.playerName || 'Not a player');
     if (account.isAdmin) bits.push('Admin');
     else if (account.isApprover) bits.push('Approver');
     document.getElementById('player-account-meta').textContent = bits.join(' · ');

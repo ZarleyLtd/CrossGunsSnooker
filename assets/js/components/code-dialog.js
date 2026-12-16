@@ -8,7 +8,7 @@
  * CodeDialog.show({ title, intro (html), code, expiresAt, link?, message?, shareLabel? })
  * CodeDialog.inviteLink(code)          -> index.html?invite=<code> (opens Register, code filled in)
  * CodeDialog.resetLink(code, handle)   -> index.html?reset=<code>&handle=<nickname>
- * CodeDialog.inviteMessage({ playerName, link, code, expiresAt })
+ * CodeDialog.inviteMessage({ playerName, link, code, expiresAt })   (no playerName: { role } for a non-player account)
  * CodeDialog.resetMessage({ handle, link, code, expiresAt })
  * CodeDialog.formatWhen(value)         -> "16 Dec 2026, 14:05" in the device's locale
  *
@@ -95,10 +95,24 @@ var CodeDialog = (function () {
     return siteUrl({ reset: code, handle: handle });
   }
 
+  /** What the invite lets them do: as a player, or (no playerName) a non-player account with a role. */
+  function inviteOpening(o) {
+    if (o.playerName) {
+      return 'You’re invited to join the CrossGuns Snooker League site as the player ' + o.playerName +
+        ', where you can enter your own match scores and breaks.';
+    }
+    if (o.role === 'admin') {
+      return 'You’re invited to join the CrossGuns Snooker League site as an admin, where you can manage the league: comps, players, fixtures and results.';
+    }
+    if (o.role === 'approver') {
+      return 'You’re invited to join the CrossGuns Snooker League site as an approver, where you can enter, edit and approve the scores of any match.';
+    }
+    return 'You’re invited to make an account on the CrossGuns Snooker League site.';
+  }
+
   function inviteMessage(o) {
     return (
-      'You’re invited to join the CrossGuns Snooker League site as the player ' + o.playerName +
-      ', where you can enter your own match scores and breaks.\n\n' +
+      inviteOpening(o) + '\n\n' +
       '1. Open this link: ' + o.link + '\n' +
       '2. Choose a nickname and a password, then tap Register.\n\n' +
       'If the invite code isn’t filled in for you, tap Menu, then Connect, then "Register with an invite code", and enter: ' +

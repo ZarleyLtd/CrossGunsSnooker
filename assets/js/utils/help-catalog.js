@@ -59,7 +59,7 @@ window.CrossGunsHelpCatalog = {
     },
     'admin-accounts': {
       title: 'Accounts',
-      body: 'Make an invite for a player, send it as a link, revoke unused invites and reset codes, and manage who is an admin or an approver. Unlock Admin Mode from the menu first.'
+      body: 'Make an invite for a player, or for an account that is not a player, send it as a link, revoke unused invites and reset codes, and manage who is an admin or an approver. Unlock Admin Mode from the menu first.'
     },
     feedback: {
       title: 'Reports',
@@ -118,7 +118,7 @@ window.CrossGunsHelpCatalog = {
     },
     'chrome.navAccounts': {
       title: 'Accounts',
-      body: 'Opens invites, reset codes and player accounts. Shown only while Admin Mode is unlocked.'
+      body: 'Opens invites, reset codes and accounts. Shown only while Admin Mode is unlocked.'
     },
     'chrome.connect': {
       title: 'Connect',
@@ -372,7 +372,7 @@ window.CrossGunsHelpCatalog = {
     },
     'sheet.register': {
       title: 'Register',
-      body: 'Creates your account from a one-time invite, a nickname and a password. The invite names the player the account is for, works once and lasts 30 days.'
+      body: 'Creates your account from a one-time invite, a nickname and a password. The invite names the player the account is for (or makes an account that is not a player, such as an approver), works once and lasts 30 days.'
     },
     'sheet.regCode': {
       title: 'Invite code',
@@ -381,10 +381,6 @@ window.CrossGunsHelpCatalog = {
     'sheet.password2': {
       title: 'Type the password again',
       body: 'Type the same password again, so a typing slip does not lock you out. Nothing is saved if the two do not match.'
-    },
-    'sheet.playerPick': {
-      title: 'You are',
-      body: 'Only for older invites that do not name a player: choose the league player this account belongs to. Only players without an account are listed.'
     },
     'sheet.registerSubmit': {
       title: 'Register',
@@ -404,7 +400,7 @@ window.CrossGunsHelpCatalog = {
     },
     'sheet.invitePreview': {
       title: 'Who the invite is for',
-      body: 'Shows which player this invite registers, as soon as the code is filled in. If the invite is used up or has expired, it says so: ask the admin for a new one.'
+      body: 'Shows which player this invite registers (or that it makes an account that is not a player, and with which role), as soon as the code is filled in. If the invite is used up or has expired, it says so: ask the admin for a new one.'
     },
     'sheet.connectLink': {
       title: 'Connect',
@@ -681,11 +677,19 @@ window.CrossGunsHelpCatalog = {
 
     'accounts.issue': {
       title: 'Make invite',
-      body: 'Makes a one-time invite for the chosen player and shows it with a message to send. It works once and lasts 30 days. A new invite for the same player replaces the old one.'
+      body: 'Makes a one-time invite for the chosen player, or for an account that is not a player, and shows it with a message to send. It works once and lasts 30 days. A new invite for the same player replaces the old one.'
     },
     'accounts.player': {
       title: 'Player',
-      body: 'The player the invite registers. Only players without an account are listed.'
+      body: 'The player the invite registers. Only players without an account are listed. Choose Non-player for someone who is not in the league, such as a person who approves scores.'
+    },
+    'accounts.note': {
+      title: 'Note',
+      body: 'For a non-player invite: who it is for, e.g. Finbar. It shows on the unused invite, and on the account once they register, so you can tell later whose account it is. Only admins see it.'
+    },
+    'accounts.role': {
+      title: 'Role',
+      body: 'For an account that is not a player: Approver can enter, edit and approve the score of any match; Admin can manage the league. None gives no extra rights. You can change it later on the account.'
     },
     'accounts.codeDialog': {
       title: 'New code',
@@ -724,8 +728,8 @@ window.CrossGunsHelpCatalog = {
       body: 'Cancels this unused invite or reset code. Its link stops working.'
     },
     'accounts.list': {
-      title: 'Player accounts',
-      body: 'Players who have registered, by nickname. Tap one to change admin or approver rights, make a reset code, or disable the account.'
+      title: 'Accounts',
+      body: 'Everyone who has registered, by nickname, with their player or Not a player. Tap one to change admin or approver rights, make a reset code, or disable the account.'
     },
     'accounts.account': {
       title: 'Account',

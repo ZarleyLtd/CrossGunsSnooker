@@ -1,7 +1,15 @@
-// Admin — player accounts, invites (each names a player) and password reset codes.
+// Admin — accounts, invites (each names a player, or none for a non-player account that may be an
+// approver or an admin) and password reset codes.
 // New codes are shown once in CodeDialog (components/code-dialog.js), with a message to share.
 
 var AdminAccountsPage = (function () {
+  /** The invite picker's choice for an account that is not a player. */
+  var NON_PLAYER = '__non_player__';
+
+  function roleName(role) {
+    return role === 'admin' ? 'Admin' : role === 'approver' ? 'Approver' : '';
+  }
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -31,6 +39,11 @@ var AdminAccountsPage = (function () {
       document.getElementById('adminAcIssue').addEventListener('click', function () {
         me.issue();
       });
+      if (this.el.player) {
+        this.el.player.addEventListener('change', function () {
+          me.syncRoleField();
+        });
+      }
       if (this.el.accountClose) {
         this.el.accountClose.addEventListener('click', function () {
           me.closeAccount();
@@ -75,6 +88,10 @@ var AdminAccountsPage = (function () {
         panel: document.getElementById('adminAccountsPanel'),
         msg: document.getElementById('adminAcMsg'),
         player: document.getElementById('adminAcPlayer'),
+        roleField: document.getElementById('adminAcRoleField'),
+        role: document.getElementById('adminAcRole'),
+        noteField: document.getElementById('adminAcNoteField'),
+        note: document.getElementById('adminAcNote'),
         invites: document.getElementById('adminAcInvites'),
         accounts: document.getElementById('adminAcAccounts'),
         accountModal: document.getElementById('adminAcAccountModal'),
@@ -149,13 +166,13 @@ var AdminAccountsPage = (function () {
       var host = this.el.accounts;
       if (!host) return;
       if (!accounts.length) {
-        host.innerHTML = '<p class="admin-player-picks__hint"><em>No player accounts yet.</em></p>';
+        host.innerHTML = '<p class="admin-player-picks__hint"><em>No accounts yet.</em></p>';
         return;
       }
       host.innerHTML = accounts
         .map(function (account) {
           var meta = [];
-          if (account.playerName) meta.push(account.playerName);
+          meta.push(account.playerName || 'Not a player' + (account.inviteNote ? ' · for ' + account.inviteNote : ''));
           if (account.disabled) meta.push('disabled');
           if (account.lastSeenAt) meta.push('last seen ' + formatWhen(account.lastSeenAt));
           var badge = account.isAdmin
@@ -193,9 +210,13 @@ var AdminAccountsPage = (function () {
         .map(function (invite) {
           var title = invite.purpose === 'reset'
             ? 'Reset code' + (invite.handle ? ' for ' + invite.handle : '')
-            : 'Invite' + (invite.playerName ? ' for ' + invite.playerName : '');
+            : invite.nonPlayer
+              ? 'Invite for ' + (invite.label || 'a non-player') + (invite.role ? ' (' + roleName(invite.role) + ')' : '')
+              : 'Invite' + (invite.playerName ? ' for ' + invite.playerName : '');
           var meta = [];
-          if (invite.label) meta.push(invite.label);
+          if (invite.nonPlayer) meta.push('Non-player');
+          // A non-player invite's note is already in its title.
+          else if (invite.label) meta.push(invite.label);
           meta.push('expires ' + formatWhen(invite.expiresAt));
           return (
             '<div class="admin-ac-row">' +
@@ -234,18 +255,27 @@ var AdminAccountsPage = (function () {
         .sort(function (a, b) {
           return String(a.playerName || a.playerId).localeCompare(String(b.playerName || b.playerId));
         });
-      if (!open.length) {
-        select.innerHTML = '<option value="">Every player has an account</option>';
-        return;
-      }
       select.innerHTML =
-        '<option value="">Choose a player</option>' +
+        '<option value="">' + (open.length ? 'Choose a player' : 'Every player has an account') + '</option>' +
+        '<option value="' + NON_PLAYER + '">Non-player</option>' +
         open
           .map(function (p) {
             return '<option value="' + esc(p.playerId) + '">' + esc(p.playerName || p.playerId) + '</option>';
           })
           .join('');
-      if (keep && open.some(function (p) { return String(p.playerId) === keep; })) select.value = keep;
+      if (keep === NON_PLAYER || (keep && open.some(function (p) { return String(p.playerId) === keep; }))) {
+        select.value = keep;
+      }
+      this.syncRoleField();
+    },
+
+    /** Role and Note are only asked for a non-player invite. */
+    syncRoleField: function () {
+      var nonPlayer = !!(this.el.player && this.el.player.value === NON_PLAYER);
+      if (this.el.roleField) this.el.roleField.hidden = !nonPlayer;
+      if (this.el.noteField) this.el.noteField.hidden = !nonPlayer;
+      if (!nonPlayer && this.el.role) this.el.role.value = '';
+      if (!nonPlayer && this.el.note) this.el.note.value = '';
     },
 
     openAccount: function (id) {
@@ -279,15 +309,17 @@ var AdminAccountsPage = (function () {
     fillDialog: function (account, keepCode) {
       if (this.el.accountTitle) this.el.accountTitle.textContent = account.handle;
       var bits = [];
-      if (account.playerName) bits.push(account.playerName);
-      bits.push(account.isAdmin ? 'Admin' : account.isApprover ? 'Approver' : 'Player');
+      bits.push(account.playerName || 'Not a player' + (account.inviteNote ? ' · for ' + account.inviteNote : ''));
+      bits.push(account.isAdmin ? 'Admin' : account.isApprover ? 'Approver' : account.playerName ? 'Player' : 'No role');
       if (account.disabled) bits.push('Disabled');
       if (account.lastSeenAt) bits.push('last seen ' + formatWhen(account.lastSeenAt));
       if (this.el.accountMeta) this.el.accountMeta.textContent = bits.join(' · ');
       if (this.el.accountHint) {
         this.el.accountHint.textContent = account.disabled
-          ? 'This account is disabled. They are signed out and cannot connect. Delete it to make ' +
-            (account.playerName ? account.playerName : 'its player') + ' free for a new invite; their results and breaks stay as they are.'
+          ? 'This account is disabled. They are signed out and cannot connect. ' +
+            (account.playerName
+              ? 'Delete it to make ' + account.playerName + ' free for a new invite; their results and breaks stay as they are.'
+              : 'Delete it to remove it for good.')
           : 'Admin accounts can manage the league while they are signed in. Approver accounts can enter, edit, and approve scores for any match. Those scores are approved immediately. They cannot use the other admin tools. A reset code is used once and lasts 24 hours; you send them a link that fills it in.';
       }
       if (this.el.toggleAdmin) {
@@ -460,8 +492,9 @@ var AdminAccountsPage = (function () {
       ConfirmDialog.show({
         title: 'Delete ' + account.handle + '?',
         message: 'The account is deleted for good. ' +
-          (account.playerName ? account.playerName : 'Its player') +
-          ' can then be invited again. Their results, breaks and handicaps are not changed.',
+          (account.playerName
+            ? account.playerName + ' can then be invited again. Their results, breaks and handicaps are not changed.'
+            : 'Scores it entered or approved keep its nickname.'),
         confirmLabel: 'Delete',
         danger: true,
       })
@@ -484,25 +517,46 @@ var AdminAccountsPage = (function () {
       var me = this;
       var playerId = this.el.player ? this.el.player.value : '';
       if (!playerId) {
-        this.flash('Choose the player this invite is for.', true);
+        this.flash('Choose the player this invite is for, or Non-player.', true);
         if (this.el.player) this.el.player.focus();
         return;
       }
+      var nonPlayer = playerId === NON_PLAYER;
+      var note = nonPlayer && this.el.note ? this.el.note.value.replace(/\s+/g, ' ').trim() : '';
+      var payload = nonPlayer
+        ? { purpose: 'register', nonPlayer: true, role: (this.el.role && this.el.role.value) || '', label: note }
+        : { purpose: 'register', playerId: playerId };
       this.flash('Making an invite…', false);
-      ApiClient.post('issueInvite', { purpose: 'register', playerId: playerId })
+      ApiClient.post('issueInvite', payload)
         .then(function (r) {
           me.flash('', false);
           var link = CodeDialog.inviteLink(r.code);
+          var role = roleName(r.role);
+          var asRole = role === 'Admin' ? 'an admin' : role === 'Approver' ? 'an approver' : '';
           CodeDialog.show({
-            title: 'Invite for ' + r.playerName,
-            intro: 'Send this to <strong>' + esc(r.playerName) + '</strong>. The link opens Register with the code filled in.',
+            title: nonPlayer
+              ? 'Invite for ' + (note ? note + (role ? ' (' + role + ')' : '') : asRole || 'a non-player')
+              : 'Invite for ' + r.playerName,
+            intro: nonPlayer
+              ? 'Send this to ' + (note ? '<strong>' + esc(note) + '</strong>' : 'the person it is for') +
+                '. They register an account that is not a player in the league' +
+                (asRole ? ', as <strong>' + asRole + '</strong>' : '') +
+                '. The link opens Register with the code filled in.'
+              : 'Send this to <strong>' + esc(r.playerName) + '</strong>. The link opens Register with the code filled in.',
             code: r.code,
             expiresAt: r.expiresAt,
             link: link,
-            message: CodeDialog.inviteMessage({ playerName: r.playerName, link: link, code: r.code, expiresAt: r.expiresAt }),
+            message: CodeDialog.inviteMessage({
+              playerName: nonPlayer ? '' : r.playerName,
+              role: r.role || '',
+              link: link,
+              code: r.code,
+              expiresAt: r.expiresAt,
+            }),
             shareLabel: 'Share invite',
           });
           if (me.el.player) me.el.player.value = '';
+          me.syncRoleField();
           me.load();
         })
         .catch(function (err) {
