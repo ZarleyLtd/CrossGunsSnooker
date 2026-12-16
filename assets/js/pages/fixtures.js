@@ -17,13 +17,13 @@ var FixturesPage = {
   _slipPendingUploaded: false,
   _slipHasCommitted: false,
   _slipSaveSucceeded: false,
-  _slipSuppressDiscardOnClose: false,
   _resultSlipUploadInited: false,
   /** Map playerId -> [{ date: 'YYYY-MM-DD', handicap: number }] newest first. */
   _handicapHistoryByPlayer: null,
   _handicapsLoadPromise: null,
+  CLEAR_RESULT_CONFIRM_TITLE: 'Remove this result from the database?',
   CLEAR_RESULT_CONFIRM_MSG:
-    'Remove this result from the database?\n\nFrames are 0–0, so the recorded score will be cleared and this fixture will show as having no result. Any breaks already saved for this match will be deleted.',
+    'Frames are 0–0, so the recorded score will be cleared and this fixture will show as having no result. Any breaks already saved for this match will be deleted.',
   CLEAR_RESULT_INLINE_MSG:
     'Frames are 0–0 — saving will remove this result from the database and delete any breaks already saved for this match.',
   /** A player may edit their own match until 24 hours after the result is first posted. */
@@ -677,7 +677,6 @@ var FixturesPage = {
     if (!dlg.getAttribute('data-slip-close-bound')) {
       dlg.setAttribute('data-slip-close-bound', '1');
       dlg.addEventListener('close', function () {
-        if (self._slipSuppressDiscardOnClose) return;
         if (!self._slipSaveSucceeded) {
           self.discardResultSlipSessionIfNeeded();
         }
@@ -723,24 +722,17 @@ var FixturesPage = {
     this._resultDialogBindingsDone = true;
   },
 
-  /** window.confirm() can render behind an open modal <dialog>; close first, then restore if cancelled. */
+  /**
+   * Ask before a 0–0 save removes a recorded result. Resolves true to go ahead.
+   * The shared confirm opens inside the result dialog (a modal <dialog>), so that dialog stays open.
+   */
   confirmClearingResult: function () {
-    var dlg = document.getElementById('fixture-result-dialog');
-    var dialogWasOpen = !!(dlg && dlg.open);
-    this._slipSuppressDiscardOnClose = true;
-    if (dialogWasOpen && typeof dlg.close === 'function') {
-      dlg.close();
-    }
-    var confirmed = window.confirm(this.CLEAR_RESULT_CONFIRM_MSG);
-    if (!confirmed && dialogWasOpen && dlg && typeof dlg.showModal === 'function') {
-      dlg.showModal();
-      var self = this;
-      window.setTimeout(function () {
-        self.focusResultDialogRoot();
-      }, 0);
-    }
-    this._slipSuppressDiscardOnClose = false;
-    return confirmed;
+    return ConfirmDialog.show({
+      title: this.CLEAR_RESULT_CONFIRM_TITLE,
+      message: this.CLEAR_RESULT_CONFIRM_MSG,
+      confirmLabel: 'Remove result',
+      danger: true,
+    });
   },
 
   updateClearingResultWarning: function (scoreA, scoreB) {
@@ -1388,7 +1380,7 @@ var FixturesPage = {
 
     var clearing = scoreA === 0 && scoreB === 0;
     if (clearing && this._dialogOpenedWithResult) {
-      if (!this.confirmClearingResult()) return;
+      if (!(await this.confirmClearingResult())) return;
     } else if (clearing) {
       if (msg) {
         msg.textContent = 'There must be a winner!';

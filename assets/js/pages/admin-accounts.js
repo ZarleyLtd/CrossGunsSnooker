@@ -314,15 +314,31 @@ var AdminAccountsPage = (function () {
       var account = this.accountById(this.openAccountId);
       if (!account) return;
       var next = !account.isAdmin;
-      var prompt = next
-        ? 'Make ' + account.handle + ' an admin? They will be able to manage the league while signed in.'
-        : 'Remove admin from ' + account.handle + '? They will keep their player account.';
+      var title = next
+        ? 'Make ' + account.handle + ' an admin?'
+        : 'Remove admin from ' + account.handle + '?';
+      var message = next
+        ? 'They will be able to manage the league while signed in.'
+        : 'They will keep their player account.';
       if (next && account.isApprover) {
-        prompt = 'Make ' + account.handle + ' an admin instead of an approver? They will be able to manage the league while signed in.';
+        title = 'Make ' + account.handle + ' an admin instead of an approver?';
       }
-      if (!window.confirm(prompt)) return;
-      this.dialogMsg(next ? 'Updating admin…' : 'Removing admin…', false);
-      ApiClient.post('setAccountAdmin', { accountId: account.id, isAdmin: next })
+      ConfirmDialog.show({
+        title: title,
+        message: message,
+        confirmLabel: next ? 'Make admin' : 'Remove admin',
+        danger: !next,
+      })
+        .then(function (ok) {
+          if (!ok) return;
+          me.dialogMsg(next ? 'Updating admin…' : 'Removing admin…', false);
+          return me.setAdmin(account, next);
+        });
+    },
+
+    setAdmin: function (account, next) {
+      var me = this;
+      return ApiClient.post('setAccountAdmin', { accountId: account.id, isAdmin: next })
         .then(function () {
           return me.load();
         })
@@ -343,15 +359,32 @@ var AdminAccountsPage = (function () {
       var account = this.accountById(this.openAccountId);
       if (!account) return;
       var next = !account.isApprover;
-      var prompt = next
-        ? 'Make ' + account.handle + ' an approver? They will be able to enter, edit, and approve scores for any match. Those scores are approved immediately. They will not be able to use the other admin tools.'
-        : 'Remove approver from ' + account.handle + '? They will keep their player account.';
+      var title = next
+        ? 'Make ' + account.handle + ' an approver?'
+        : 'Remove approver from ' + account.handle + '?';
+      var message = next
+        ? 'They will be able to enter, edit, and approve scores for any match. Those scores are approved immediately. They will not be able to use the other admin tools.'
+        : 'They will keep their player account.';
       if (next && account.isAdmin) {
-        prompt = 'Make ' + account.handle + ' an approver instead of an admin? They will be able to enter, edit, and approve scores, and will lose the other admin tools.';
+        title = 'Make ' + account.handle + ' an approver instead of an admin?';
+        message = 'They will be able to enter, edit, and approve scores, and will lose the other admin tools.';
       }
-      if (!window.confirm(prompt)) return;
-      this.dialogMsg(next ? 'Updating approver…' : 'Removing approver…', false);
-      ApiClient.post('setAccountApprover', { accountId: account.id, isApprover: next })
+      ConfirmDialog.show({
+        title: title,
+        message: message,
+        confirmLabel: next ? 'Make approver' : 'Remove approver',
+        danger: !next || !!account.isAdmin,
+      })
+        .then(function (ok) {
+          if (!ok) return;
+          me.dialogMsg(next ? 'Updating approver…' : 'Removing approver…', false);
+          return me.setApprover(account, next);
+        });
+    },
+
+    setApprover: function (account, next) {
+      var me = this;
+      return ApiClient.post('setAccountApprover', { accountId: account.id, isApprover: next })
         .then(function () {
           return me.load();
         })
@@ -390,15 +423,20 @@ var AdminAccountsPage = (function () {
       var me = this;
       var account = this.accountById(this.openAccountId);
       if (!account) return;
-      if (!window.confirm('Disable ' + account.handle + '? They will be signed out and will not be able to connect.')) {
-        return;
-      }
-      this.dialogMsg('Disabling…', false);
-      ApiClient.post('disableAccount', { accountId: account.id })
-        .then(function () {
-          me.flash('Account disabled.', false);
-          me.closeAccount();
-          me.load();
+      ConfirmDialog.show({
+        title: 'Disable ' + account.handle + '?',
+        message: 'They will be signed out and will not be able to connect.',
+        confirmLabel: 'Disable',
+        danger: true,
+      })
+        .then(function (ok) {
+          if (!ok) return;
+          me.dialogMsg('Disabling…', false);
+          return ApiClient.post('disableAccount', { accountId: account.id }).then(function () {
+            me.flash('Account disabled.', false);
+            me.closeAccount();
+            me.load();
+          });
         })
         .catch(function (err) {
           me.dialogMsg(err.message || 'Could not disable account', true);

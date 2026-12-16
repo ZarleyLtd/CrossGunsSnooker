@@ -357,6 +357,10 @@ window.CrossGunsHelpCatalog = {
       title: 'Cancel',
       body: 'Closes this panel without changing anything.'
     },
+    'sheet.confirm': {
+      title: 'Are you sure?',
+      body: 'Asks before doing something that is hard to undo, such as deleting or removing. Tap the button on the right to go ahead, or Cancel (or tap outside, or press Escape) to leave things as they are.'
+    },
 
     'sheet.connect': {
       title: 'Connect',

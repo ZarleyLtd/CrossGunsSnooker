@@ -1,4 +1,4 @@
-var CACHE = 'crossguns-shell-v3';
+var CACHE = 'crossguns-shell-v4';
 var SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ var SHELL = [
   './manifest.json',
   './assets/css/style.css',
   './assets/css/brief-message.css',
+  './assets/css/confirm-dialog.css',
   './assets/css/contextual-help.css',
   './assets/css/home-carousel.css',
   './assets/icons/icon.svg',
@@ -33,6 +34,7 @@ var SHELL = [
   './assets/js/utils/knockout-rounds.js',
   './assets/js/utils/knockout-bracket.js',
   './assets/js/utils/brief-message.js',
+  './assets/js/utils/confirm-dialog.js',
   './assets/js/utils/league-group-filter.js',
   './assets/js/utils/image-compress.js',
   './assets/js/utils/help-catalog.js',

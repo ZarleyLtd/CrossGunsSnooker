@@ -875,16 +875,23 @@ var AdminFixturesPage = (function () {
       var me = this;
       var fid = me.el.fixtureId && me.el.fixtureId.value.trim();
       if (!fid) return;
-      if (!window.confirm('Delete this fixture?')) return;
-      ApiClient.post('deleteFixture', { fixtureId: fid })
-        .then(function () {
-          me.flash('Fixture deleted.', false);
-          me.closeDialog();
-          return me.reloadFixtures();
-        })
-        .catch(function (err) {
-          me.dialogFlash(err.message || String(err), true);
-        });
+      ConfirmDialog.show({
+        title: 'Delete this fixture?',
+        message: 'This cannot be undone.',
+        confirmLabel: 'Delete',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        ApiClient.post('deleteFixture', { fixtureId: fid })
+          .then(function () {
+            me.flash('Fixture deleted.', false);
+            me.closeDialog();
+            return me.reloadFixtures();
+          })
+          .catch(function (err) {
+            me.dialogFlash(err.message || String(err), true);
+          });
+      });
     },
 
     bind: function () {
