@@ -51,12 +51,6 @@ document.addEventListener('DOMContentLoaded', function() {
   if (document.getElementById('adminCompetitionsRoot') && typeof AdminCompetitionsPage !== 'undefined') {
     AdminCompetitionsPage.init();
   }
-  if (document.getElementById('adminLeagueSeasonsRoot') && typeof AdminLeagueSeasonsPage !== 'undefined') {
-    AdminLeagueSeasonsPage.init();
-  }
-  if (document.getElementById('adminSeasonRoot') && typeof AdminSeasonPage !== 'undefined') {
-    AdminSeasonPage.init();
-  }
 
   // Home page — swipeable competition cards
   if (document.getElementById('home-carousel') && typeof IndexPage !== 'undefined') {
