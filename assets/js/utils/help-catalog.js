@@ -67,7 +67,7 @@ window.CrossGunsHelpCatalog = {
     },
     'admin-accounts': {
       title: 'Accounts',
-      body: 'Issue a one-time registration code, revoke unused codes, and manage who is an admin or an approver. Unlock Admin Mode from the menu first.'
+      body: 'Make an invite for a player, send it as a link, revoke unused invites and reset codes, and manage who is an admin or an approver. Unlock Admin Mode from the menu first.'
     }
   },
 
@@ -130,15 +130,15 @@ window.CrossGunsHelpCatalog = {
     },
     'chrome.navAccounts': {
       title: 'Accounts',
-      body: 'Opens registration codes and player accounts. Shown only while Admin Mode is unlocked.'
+      body: 'Opens invites, reset codes and player accounts. Shown only while Admin Mode is unlocked.'
     },
     'chrome.connect': {
       title: 'Connect',
-      body: 'Opens sign-in. Use the handle and password from registration. From there you can register or reset a password if an admin has given you a code.'
+      body: 'Opens sign-in. Use the nickname and password you chose when you registered. From there you can register with an invite, or reset a password with a code from an admin.'
     },
     'chrome.account': {
-      title: 'Signed in',
-      body: 'The handle you are connected as. Signing in lets a player post their own results, and shows admin tools when the account is an admin.'
+      title: 'Your account',
+      body: 'The nickname you are connected as. Tap it to change your password, switch account or sign out. Signing in lets a player post their own results, and shows admin tools when the account is an admin.'
     },
     'chrome.signOut': {
       title: 'Sign out',
@@ -364,59 +364,95 @@ window.CrossGunsHelpCatalog = {
 
     'sheet.connect': {
       title: 'Connect',
-      body: 'Signs in with a handle and password. A signed-in player can post their own results. An admin account also unlocks the manage pages.'
+      body: 'Signs in with your nickname and password. A signed-in player can post their own results. An admin account also unlocks the manage pages.'
     },
     'sheet.registerLink': {
-      title: 'Register',
-      body: 'Opens registration. You need a one-time code from an admin, and you pick an existing player who does not already have an account.'
+      title: 'Register with an invite code',
+      body: 'Opens Register. You need a one-time invite from an admin; it already says which player you are.'
     },
     'sheet.handle': {
-      title: 'Handle',
-      body: 'The name you sign in with. It is 3 to 20 letters or digits, and it is not the same thing as the player name on the tables.'
+      title: 'Nickname',
+      body: 'The name you sign in with, which others can see. It is 3 to 20 letters or digits, and it is not the same thing as the player name on the tables.'
     },
     'sheet.password': {
       title: 'Password',
-      body: 'The password for this handle. Registration asks for at least 8 characters.'
+      body: 'The password for this nickname. It must be at least 8 characters.'
     },
     'sheet.connectSubmit': {
       title: 'Connect',
-      body: 'Signs in. A wrong handle or password stays on this panel with the reason.'
+      body: 'Signs in. A wrong nickname or password stays on this panel with the reason.'
     },
     'sheet.forgot': {
-      title: 'Forgot password',
-      body: 'Opens the reset form. An admin must already have issued a one-time reset code for the handle.'
+      title: 'Forgot password?',
+      body: 'Opens Reset password. Ask an admin for a one-time reset code first; they can send you a link that fills it in.'
     },
     'sheet.register': {
       title: 'Register',
-      body: 'Creates an account from a one-time code, a new handle, a password, and an unclaimed player. The code works once and expires after 30 days.'
+      body: 'Creates your account from a one-time invite, a nickname and a password. The invite names the player the account is for, works once and lasts 30 days.'
     },
     'sheet.regCode': {
-      title: 'Registration code',
-      body: 'The one-time code an admin issued. It is used once and expires after 30 days.'
+      title: 'Invite code',
+      body: 'The one-time code from your invite. The link in the invite fills it in for you. It works once and lasts 30 days.'
     },
     'sheet.password2': {
-      title: 'Confirm password',
-      body: 'Type the same password again. Registration stops if the two do not match.'
+      title: 'Type the password again',
+      body: 'Type the same password again, so a typing slip does not lock you out. Nothing is saved if the two do not match.'
     },
     'sheet.playerPick': {
-      title: 'Your name',
-      body: 'The league player this account belongs to. Only players who do not already have an account are listed.'
+      title: 'You are',
+      body: 'Only for older invites that do not name a player: choose the league player this account belongs to. Only players without an account are listed.'
     },
     'sheet.registerSubmit': {
       title: 'Register',
-      body: 'Creates the account and signs you in when the code, handle, password, and player are all accepted.'
+      body: 'Creates the account and connects you when the invite, nickname and password are all accepted.'
     },
     'sheet.reset': {
       title: 'Reset password',
-      body: 'Sets a new password for a handle, using a one-time code an admin issued. The code lasts 24 hours and works once.'
+      body: 'Sets a new password for a nickname, using a one-time code an admin made. The code lasts 24 hours and works once. Afterwards you are connected, and any other device is signed out.'
     },
     'sheet.resetCode': {
       title: 'Reset code',
-      body: 'The one-time code from Accounts. It lasts 24 hours and cannot be used twice.'
+      body: 'The one-time code an admin made for you. The link they send fills it in. It lasts 24 hours and cannot be used twice.'
     },
     'sheet.resetSubmit': {
-      title: 'Update password',
-      body: 'Saves the new password, then returns to Connect so you can sign in with it.'
+      title: 'Reset',
+      body: 'Saves the new password and connects you with it.'
+    },
+    'sheet.invitePreview': {
+      title: 'Who the invite is for',
+      body: 'Shows which player this invite registers, as soon as the code is filled in. If the invite is used up or has expired, it says so: ask the admin for a new one.'
+    },
+    'sheet.connectLink': {
+      title: 'Connect',
+      body: 'Goes back to Connect, for someone who already has an account.'
+    },
+    'sheet.accountMenu': {
+      title: 'Your account',
+      body: 'What you can do while connected: change your password, switch to another account, or sign out of this device.'
+    },
+    'sheet.changePassword': {
+      title: 'Change password',
+      body: 'Sets a new password while you are signed in. You need your current password. Your other devices are signed out; this one stays connected.'
+    },
+    'sheet.currentPassword': {
+      title: 'Current password',
+      body: 'The password you use now. If you have forgotten it, sign out and use Forgot password? instead.'
+    },
+    'sheet.changeSubmit': {
+      title: 'Change',
+      body: 'Saves the new password. A wrong current password stays on this panel with the reason.'
+    },
+    'sheet.switchAccount': {
+      title: 'Switch account',
+      body: 'Signs out of this device and opens Connect, so someone else can sign in.'
+    },
+    'sheet.signOut': {
+      title: 'Sign out',
+      body: 'Ends your session on this device. Your account and results stay as they are.'
+    },
+    'sheet.close': {
+      title: 'Close',
+      body: 'Closes this panel.'
     },
 
     'adminFx.comp': {
@@ -668,45 +704,61 @@ window.CrossGunsHelpCatalog = {
       body: 'Adds the matches to the comp and group you picked. The log lists anything that could not be imported. You can run it again.'
     },
 
-    'accounts.note': {
-      title: 'Note',
-      body: 'An optional reminder of who the code is for. It is not the code, and it is not a player name.'
-    },
     'accounts.issue': {
-      title: 'Issue code',
-      body: 'Creates a registration code. It is shown once, works once, and expires after 30 days. The player uses it on Register.'
+      title: 'Make invite',
+      body: 'Makes a one-time invite for the chosen player and shows it with a message to send. It works once and lasts 30 days. A new invite for the same player replaces the old one.'
+    },
+    'accounts.player': {
+      title: 'Player',
+      body: 'The player the invite registers. Only players without an account are listed.'
+    },
+    'accounts.codeDialog': {
+      title: 'New code',
+      body: 'Shown only now: send it before you close this. If it is lost, make a new one.'
     },
     'accounts.code': {
-      title: 'New code',
-      body: 'The code just issued. Copy or share it now. It cannot be looked up again after you leave.'
+      title: 'Code',
+      body: 'The code itself, in case you want to read it out. The link already contains it.'
     },
     'accounts.copy': {
-      title: 'Copy',
-      body: 'Copies the code so you can paste it to the player.'
+      title: 'Copy code',
+      body: 'Copies just the code.'
     },
     'accounts.share': {
       title: 'Share',
-      body: 'Opens the device share sheet with the code. If sharing is cancelled or unavailable, the code is copied instead.'
+      body: 'Sends the whole message (what to do, the link and the code) through the share sheet, for example by WhatsApp or text. Where there is no share sheet it says Copy message and copies the message instead.'
+    },
+    'accounts.shareMessage': {
+      title: 'Share',
+      body: 'Sends the whole message (what to do, the link and the code) through the share sheet, for example by WhatsApp or text. Where there is no share sheet it says Copy message and copies the message instead.'
+    },
+    'accounts.copyLink': {
+      title: 'Copy link',
+      body: 'Copies the link. Opening it fills in the code (and, for a reset, the nickname) on the right form.'
+    },
+    'accounts.done': {
+      title: 'Done',
+      body: 'Closes this. The code cannot be shown again.'
     },
     'accounts.invites': {
-      title: 'Unused codes',
-      body: 'Registration and reset codes that have not been used yet. Revoke throws a code away before anyone uses it.'
+      title: 'Unused invites and reset codes',
+      body: 'Invites and reset codes that have not been used yet. Revoke throws one away before anyone uses it.'
     },
     'accounts.revoke': {
       title: 'Revoke',
-      body: 'Cancels this unused code. A player can no longer register or reset with it.'
+      body: 'Cancels this unused invite or reset code. Its link stops working.'
     },
     'accounts.list': {
       title: 'Player accounts',
-      body: 'Handles that have registered. Tap one to change admin or approver rights, or to issue a password reset.'
+      body: 'Players who have registered, by nickname. Tap one to change admin or approver rights, make a reset code, or disable the account.'
     },
     'accounts.account': {
       title: 'Account',
-      body: 'Opens that handle. You can make them an admin or an approver, disable the account, or issue a reset code.'
+      body: 'Opens that account. You can make them an admin or an approver, make a reset code, or disable the account.'
     },
     'accounts.dialog': {
       title: 'Account',
-      body: 'Rights for this handle. An admin can use the manage pages while signed in. An approver can enter and approve any score, and those scores are approved immediately. An approver cannot use the other admin tools.'
+      body: 'Rights for this account. An admin can use the manage pages while signed in. An approver can enter and approve any score, and those scores are approved immediately. An approver cannot use the other admin tools.'
     },
     'accounts.admin': {
       title: 'Admin',
@@ -717,12 +769,12 @@ window.CrossGunsHelpCatalog = {
       body: 'Gives or removes approver rights. An approver can enter, edit, and approve any match. Those scores are approved as soon as they are saved.'
     },
     'accounts.reset': {
-      title: 'Password reset',
-      body: 'Issues a one-time reset code for this handle. It lasts 24 hours. The player types it on Forgot password. It is shown once.'
+      title: 'Make reset code',
+      body: 'For a player who has forgotten their password. Makes a one-time reset code and shows it with a link to send. The link opens Reset password with their nickname and the code filled in. It lasts 24 hours.'
     },
     'accounts.disable': {
       title: 'Disable account',
-      body: 'Stops this handle from signing in. You can turn the account back on from the same button.'
+      body: 'Stops this account from connecting and signs it out on every device.'
     }
   }
 };

@@ -62,6 +62,13 @@ You have three options:
    [`admin-players.html`](admin-players.html),
    [`admin-league-seasons.html`](admin-league-seasons.html)).
    Tokens live in `sessionStorage` under `crossgunsAdminToken`.
+   Signed-in **admin accounts** see the same tools without the PIN.
+   **Player accounts:** an admin makes an invite for a player on
+   [`admin-accounts.html`](admin-accounts.html) and shares the link; the
+   player registers with a nickname and password, then Connects on any
+   device to post their own results. Forgotten passwords use a reset code
+   from the same page. See the account section of
+   [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md).
 2. **Supabase Dashboard.** Edit rows directly in the `crossguns` schema.
 3. **Re-run the migration script** if you've updated the legacy Google
    Sheets (`npm run migrate:dry-run` then `npm run migrate`). Upserts
