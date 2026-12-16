@@ -29,9 +29,6 @@ document.addEventListener('DOMContentLoaded', function() {
   if (document.getElementById('adminFixturesRoot') && typeof AdminFixturesPage !== 'undefined') {
     AdminFixturesPage.init();
   }
-  if (document.getElementById('adminBulkFixturesRoot') && typeof AdminBulkFixturesPage !== 'undefined') {
-    AdminBulkFixturesPage.init();
-  }
   if (document.getElementById('adminPlayersRoot') && typeof AdminPlayersPage !== 'undefined') {
     AdminPlayersPage.init();
   }
@@ -41,9 +38,6 @@ document.addEventListener('DOMContentLoaded', function() {
   // Reports (feedback.html): needs a signed-in account, not Admin Mode
   if (document.getElementById('feedbackRoot') && typeof FeedbackPage !== 'undefined') {
     FeedbackPage.init();
-  }
-  if (document.getElementById('adminBulkPlayersRoot') && typeof AdminBulkPlayersPage !== 'undefined') {
-    AdminBulkPlayersPage.init();
   }
   if (document.getElementById('adminPlayerRoot') && typeof AdminPlayerPage !== 'undefined') {
     AdminPlayerPage.init();

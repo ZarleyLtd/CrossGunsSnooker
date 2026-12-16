@@ -24,7 +24,6 @@
 
 
 .navbar .navbar__menu li button.nav-account-connect,
-.navbar .navbar__menu li button.nav-account-signout,
 .navbar .navbar__menu li .nav-account-who {
   background: none;
   border: none;
@@ -41,22 +40,17 @@
   width: auto;
   white-space: normal;
 }
-.navbar .navbar__menu li button.nav-account-connect,
-.navbar .navbar__menu li button.nav-account-signout { cursor: pointer; }
+.navbar .navbar__menu li button.nav-account-connect { cursor: pointer; }
 .navbar .navbar__menu li .nav-account-who { cursor: default; }
 .navbar .navbar__menu li button.nav-account-connect:hover,
-.navbar .navbar__menu li button.nav-account-connect:focus,
-.navbar .navbar__menu li button.nav-account-signout:hover,
-.navbar .navbar__menu li button.nav-account-signout:focus {
+.navbar .navbar__menu li button.nav-account-connect:focus {
   background: transparent;
   color: var(--nav-link-color-hover);
   box-shadow: none;
 }
 .navbar_mobile_overlay .navbar__menu li button.nav-account-connect,
-.navbar_mobile_overlay .navbar__menu li button.nav-account-signout,
 .navbar_mobile_overlay .navbar__menu li .nav-account-who,
 .navbar_mobile_sidebar .navbar__menu li button.nav-account-connect,
-.navbar_mobile_sidebar .navbar__menu li button.nav-account-signout,
 .navbar_mobile_sidebar .navbar__menu li .nav-account-who {
   background: none;
   border: none;
@@ -68,18 +62,32 @@
 }
 .navbar_mobile_overlay .navbar__menu li button.nav-account-connect:hover,
 .navbar_mobile_overlay .navbar__menu li button.nav-account-connect:focus,
-.navbar_mobile_overlay .navbar__menu li button.nav-account-signout:hover,
-.navbar_mobile_overlay .navbar__menu li button.nav-account-signout:focus,
 .navbar_mobile_sidebar .navbar__menu li button.nav-account-connect:hover,
-.navbar_mobile_sidebar .navbar__menu li button.nav-account-connect:focus,
-.navbar_mobile_sidebar .navbar__menu li button.nav-account-signout:hover,
-.navbar_mobile_sidebar .navbar__menu li button.nav-account-signout:focus {
+.navbar_mobile_sidebar .navbar__menu li button.nav-account-connect:focus {
   background: transparent;
   border: none;
   color: var(--dark);
   box-shadow: none;
 }
 .navbar .navbar__menu li[hidden] { display: none !important; }
+/* Divider between the account entry and the admin items (its own <li>, so it stays when Unlock Admin Mode is hidden). */
+.navbar .navbar__menu li.nav-divider {
+  align-self: stretch;
+  width: 0;
+  margin: 0.35em 0.5rem;
+  padding: 0;
+  border-left: 1px solid var(--light);
+}
+.navbar_mobile_overlay .navbar__menu li.nav-divider,
+.navbar_mobile_sidebar .navbar__menu li.nav-divider {
+  width: auto;
+  max-width: 14rem;
+  height: 0;
+  margin: calc(var(--baseline) * 2) auto;
+  border-left: none;
+  border-top: 1px solid var(--light);
+}
+.navbar_mobile_sidebar .navbar__menu li.nav-divider { margin-left: 0; }
 button.player-inline-link {
   display: inline;
   width: auto;
