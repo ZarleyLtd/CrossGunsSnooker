@@ -180,8 +180,15 @@ button.player-inline-link:active {
   gap: 0.4rem 1.25rem;
   margin: 1rem 0 0;
 }
-.player-dialog__hint { margin: -0.4rem 0 0.6rem; color: var(--gray); font-size: 0.88em; }
-.player-dialog__invite { margin: -0.2rem 0 0.8rem; font-size: 0.95em; }
+.player-dialog__links .player-inline-link { margin: 0; } /* the theme's button-after-button margin put the second link higher */
+.player-dialog__hint { margin: 0.35rem 0 0.6rem; color: var(--gray); font-size: 0.88em; }
+/* The theme styles text boxes but not password boxes, which stayed white in dark mode. */
+[type="password"] { background-color: var(--page-bg); border: 1px solid var(--light); color: var(--text-color); font-size: 1rem;
+  outline: 0; padding: calc(var(--baseline) * 1.2) calc(var(--baseline) * 3); vertical-align: middle; width: 100%; -webkit-appearance: none; appearance: none; }
+[type="password"]:focus { border-color: var(--dark); }
+/* The theme's reset (* { margin: 0 }) took away the margin that centres a modal dialog. */
+dialog:modal { margin: auto; }
+.player-dialog__invite { margin: 0.35rem 0 0.8rem; font-size: 0.95em; }
 .player-dialog__warning {
   margin: 0 0 0.8rem;
   padding: 0.5rem 0.7rem;
