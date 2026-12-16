@@ -47,7 +47,7 @@ window.CrossGunsHelpCatalog = {
     },
     'admin-players': {
       title: 'Manage players',
-      body: 'Add a player or open one to edit their name, handicap history, and which comps they are on. Unlock Admin Mode from the menu first.'
+      body: 'Add a player, add several at once, or open one to edit their name, handicap history, and which comps they are on. Unlock Admin Mode from the menu first.'
     },
     'admin-player': {
       title: 'Edit player',
@@ -55,7 +55,7 @@ window.CrossGunsHelpCatalog = {
     },
     'admin-fixtures': {
       title: 'Manage fixtures',
-      body: 'Pick a comp, then add a match or tap V to edit one. Unlock Admin Mode from the menu first.'
+      body: 'Pick a comp, then add a match, add several at once, or tap V to edit one. Unlock Admin Mode from the menu first.'
     },
     'admin-accounts': {
       title: 'Accounts',
@@ -447,6 +447,22 @@ window.CrossGunsHelpCatalog = {
       title: 'Add fixture',
       body: 'Opens a blank match for this comp. A league match needs a group and a week. A knockout match needs a round.'
     },
+    'adminFx.bulk': {
+      title: 'Add several',
+      body: 'Paste many matches for this comp at once, one per line.'
+    },
+    'adminFx.bulkDialog': {
+      title: 'Add several fixtures',
+      body: 'Adds every match in the list to the selected comp. If any line is wrong, nothing is added.'
+    },
+    'adminFx.bulkLines': {
+      title: 'Fixtures',
+      body: 'League: week, player, opponent. Each match goes in the group both players are in. Knockout: round, player, opponent, with Bye for a player who has no match. The number of players in a round decides which round it is (e.g. 7 players is a Quarter Final, 9 is Last 16). Names must be players in this comp.'
+    },
+    'adminFx.bulkSave': {
+      title: 'Add fixtures',
+      body: 'Checks every line first. If any line is wrong, nothing is added and the problems are listed.'
+    },
     'adminFx.edit': {
       title: 'Edit fixture',
       body: 'Opens this match so you can change the players, the week or round, the length, or delete it.'
@@ -580,6 +596,26 @@ window.CrossGunsHelpCatalog = {
     'adminPlayers.add': {
       title: 'Add player',
       body: 'Opens a new player. You can set the name now and add handicaps after the player exists.'
+    },
+    'adminPlayers.bulk': {
+      title: 'Add several',
+      body: 'Paste a list of new players, one per line, each with an optional starting handicap.'
+    },
+    'adminPlayers.bulkDialog': {
+      title: 'Add several players',
+      body: 'Adds every player in the list at once. Names already in the league are skipped, and their handicaps are left as they are.'
+    },
+    'adminPlayers.bulkLines': {
+      title: 'Players',
+      body: 'One player per line. Add a comma and a whole number for a starting handicap, e.g. Joe Davis, 25. A copy of two columns from a spreadsheet works too.'
+    },
+    'adminPlayers.bulkDate': {
+      title: 'Handicaps from',
+      body: 'The date the starting handicaps take effect. It starts as the current comp’s start date, or today.'
+    },
+    'adminPlayers.bulkSave': {
+      title: 'Add them',
+      body: 'Checks every line first. If any line is wrong, nothing is added and the problems are listed.'
     },
     'adminPlayers.list': {
       title: 'Players',

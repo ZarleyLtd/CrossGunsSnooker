@@ -84,10 +84,34 @@
             <p id="adminPlMsg" class="msg" hidden></p>
             <div class="admin-toolbar">
               <button type="button" class="btn" id="adminPlAddBtn" data-help="adminPlayers.add">+ Add Player</button>
+              <button type="button" class="btn" id="adminPlBulkBtn" data-help="adminPlayers.bulk">Add several</button>
             </div>
             <div id="adminPlList" data-help="adminPlayers.list" class="admin-player-picks admin-item-list">
               <p class="admin-player-picks__hint"><em>Loading players…</em></p>
             </div>
+            <dialog id="adminPlBulkDialog" class="admin-fixture-dialog admin-bulk-dialog" aria-labelledby="adminPlBulkTitle" data-help="adminPlayers.bulkDialog">
+              <button type="button" class="help-toggle help-toggle--corner" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+              <form id="adminPlBulkForm" novalidate>
+                <h2 id="adminPlBulkTitle" class="admin-fixture-dialog__title">Add several players</h2>
+                <p class="admin-bulk-dialog__hint">
+                  One player per line. To give a starting handicap, add a comma and the handicap:
+                  <strong>Joe Davis, 25</strong>. Names already in the list are skipped.
+                </p>
+                <p class="admin-bulk-dialog__field">
+                  <label for="adminPlBulkLines">Players</label>
+                  <textarea id="adminPlBulkLines" rows="10" spellcheck="false" autocomplete="off" placeholder="Joe Davis, 25&#10;Steve Davis" data-help="adminPlayers.bulkLines"></textarea>
+                </p>
+                <p class="admin-bulk-dialog__field">
+                  <label for="adminPlBulkDate">Handicaps from</label>
+                  <input type="date" id="adminPlBulkDate" data-help="adminPlayers.bulkDate" />
+                </p>
+                <p id="adminPlBulkMsg" class="msg" hidden></p>
+                <div class="admin-fixture-dialog__actions">
+                  <button type="submit" class="btn" data-help="adminPlayers.bulkSave">Add them</button>
+                  <button type="button" class="btn" id="adminPlBulkCancel" data-help="adminFx.cancel">Cancel</button>
+                </div>
+              </form>
+            </dialog>
           </div>
         </div>
       </article>

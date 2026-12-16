@@ -110,7 +110,10 @@
                 <select id="adminFxSeason" data-help="adminFx.comp"></select>
               </div>
               <p id="adminFxCoherenceWarn" class="admin-fixtures-toolbar__warn msg msg--warning" hidden></p>
-              <button type="button" class="btn admin-fixtures-add-btn" id="adminFxAddBtn" data-help="adminFx.add">+ Add Fixture</button>
+              <div class="admin-fixtures-toolbar__actions">
+                <button type="button" class="btn admin-fixtures-add-btn" id="adminFxAddBtn" data-help="adminFx.add">+ Add Fixture</button>
+                <button type="button" class="btn admin-fixtures-add-btn" id="adminFxBulkBtn" data-help="adminFx.bulk">Add several</button>
+              </div>
             </div>
             <div id="adminFxList" class="admin-fixtures-list"></div>
 
@@ -168,6 +171,27 @@
                   <button type="submit" class="btn" data-help="adminFx.save">Save</button>
                   <button type="button" class="btn" id="adminFxCancelBtn" data-help="adminFx.cancel">Cancel</button>
                   <button type="button" class="btn admin-fixture-dialog__delete" id="adminFxDeleteBtn" hidden data-help="adminFx.delete">Delete</button>
+                </div>
+              </form>
+            </dialog>
+            <dialog id="adminFxBulkDialog" class="admin-fixture-dialog admin-bulk-dialog" aria-labelledby="adminFxBulkTitle" data-help="adminFx.bulkDialog">
+              <button type="button" class="help-toggle help-toggle--corner" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+              <form id="adminFxBulkForm" novalidate>
+                <h2 id="adminFxBulkTitle" class="admin-fixture-dialog__title">Add several fixtures</h2>
+                <p class="admin-bulk-dialog__hint" id="adminFxBulkHint"></p>
+                <p class="admin-bulk-dialog__field">
+                  <label for="adminFxBulkLines">Fixtures</label>
+                  <textarea id="adminFxBulkLines" rows="10" spellcheck="false" autocomplete="off" data-help="adminFx.bulkLines"></textarea>
+                </p>
+                <p class="admin-bulk-dialog__field admin-bulk-dialog__field--inline">
+                  <label for="adminFxBulkBestOf">Best of</label>
+                  <input type="number" id="adminFxBulkBestOf" class="admin-fixture-dialog__best-of" min="1" max="9" step="2" value="3" inputmode="numeric" data-help="adminFx.bestOf">
+                </p>
+                <p class="admin-bulk-dialog__note">If any line is wrong, nothing is added and the problems are listed.</p>
+                <p id="adminFxBulkMsg" class="msg" hidden></p>
+                <div class="admin-fixture-dialog__actions">
+                  <button type="submit" class="btn" data-help="adminFx.bulkSave">Add fixtures</button>
+                  <button type="button" class="btn" id="adminFxBulkCancel" data-help="adminFx.cancel">Cancel</button>
                 </div>
               </form>
             </dialog>

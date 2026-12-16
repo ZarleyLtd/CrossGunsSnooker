@@ -1287,6 +1287,8 @@ const ADMIN_POST_ACTIONS = new Set([
   "upsertSeason",
   "upsertLeague",
   "upsertFixture",
+  "addPlayers",
+  "addFixtures",
   "deleteFixture",
   "deleteHandicap",
   "deletePlayer",
@@ -1845,6 +1847,225 @@ async function handleUpsertFixture(data: Record<string, unknown>): Promise<Respo
     )
   `;
   return jsonResponse({ success: true });
+}
+
+// ---------- Add several (Manage Players / Manage Fixtures) -----------------
+
+/** Same rule as assets/js/utils/player-slug.js. */
+function slugifyPlayerName(name: string): string {
+  const s = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return s || "player";
+}
+
+function lineLabel(row: Record<string, unknown>, index: number): string {
+  const n = Number(row.line);
+  return `Line ${Number.isFinite(n) && n > 0 ? Math.trunc(n) : index + 1}`;
+}
+
+/**
+ * Adds several players, each with an optional starting handicap, in one transaction.
+ * data: { rows: [{ name, handicap?, line? }], effectiveDate }
+ * Names already in the league are skipped and their handicaps left alone.
+ */
+async function handleAddPlayers(data: Record<string, unknown>): Promise<Response> {
+  const rows = Array.isArray(data.rows) ? data.rows as Record<string, unknown>[] : [];
+  if (!rows.length) return errorResponse("Enter at least one player.");
+  if (rows.length > 200) return errorResponse("Add at most 200 players at a time.");
+  const effectiveDate = String(data.effectiveDate ?? "").trim();
+
+  const errors: string[] = [];
+  const wanted: { name: string; key: string; handicap: number | null }[] = [];
+  const byKey = new Map<string, { name: string; key: string; handicap: number | null }>();
+  rows.forEach((r, i) => {
+    const line = lineLabel(r, i);
+    const name = String(r.name ?? "").replace(/\s+/g, " ").trim();
+    if (!name) return errors.push(`${line}: no name`);
+    if (name.length > 80) return errors.push(`${line}: the name is longer than 80 characters`);
+    const raw = r.handicap;
+    let handicap: number | null = null;
+    if (raw !== undefined && raw !== null && raw !== "") {
+      const n = Number(raw);
+      if (!Number.isInteger(n)) return errors.push(`${line}: the handicap must be a whole number`);
+      handicap = n;
+    }
+    const key = name.toLowerCase();
+    const seen = byKey.get(key);
+    if (seen) {
+      if (handicap !== null && seen.handicap !== null && seen.handicap !== handicap) {
+        errors.push(`${line}: ${name} is listed twice with different handicaps`);
+      } else if (seen.handicap === null) {
+        seen.handicap = handicap;
+      }
+      return;
+    }
+    const entry = { name, key, handicap };
+    byKey.set(key, entry);
+    wanted.push(entry);
+  });
+  const anyHandicap = wanted.some((w) => w.handicap !== null);
+  if (anyHandicap && !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) {
+    errors.push("Choose the date the handicaps start from.");
+  }
+  if (errors.length) return errorResponse(errors.slice(0, 12).join("\n"));
+
+  const sql = db();
+  const existing = await sql<{ player_id: string; k: string }[]>`
+    select player_id, lower(btrim(player_name)) as k from crossguns.players
+  `;
+  const haveNames = new Set<string>();
+  const takenIds = new Set<string>();
+  for (const p of existing as unknown as { player_id: string; k: string }[]) {
+    takenIds.add(p.player_id);
+    if (!isWinnerOfPlayerId(p.player_id)) haveNames.add(p.k);
+  }
+  const toAdd = wanted.filter((w) => !haveNames.has(w.key));
+  const skipped = wanted.filter((w) => haveNames.has(w.key)).map((w) => w.name);
+
+  const players = toAdd.map((w) => {
+    const base = slugifyPlayerName(w.name);
+    let id = base;
+    for (let n = 2; takenIds.has(id); n++) id = `${base}_${n}`;
+    takenIds.add(id);
+    return { player_id: id, player_name: w.name, active: true, handicap: w.handicap };
+  });
+
+  if (players.length) {
+    await sql.begin(async (tx) => {
+      await tx`
+        insert into crossguns.players ${tx(players.map(({ player_id, player_name, active }) => ({ player_id, player_name, active })))}
+      `;
+      const hc = players.filter((p) => p.handicap !== null).map((p) => ({
+        player_id: p.player_id,
+        handicap: p.handicap as number,
+        effective_date: effectiveDate,
+      }));
+      if (hc.length) await tx`insert into crossguns.handicaps ${tx(hc)}`;
+    });
+  }
+  return jsonResponse({
+    success: true,
+    added: players.map((p) => p.player_name),
+    skipped,
+  });
+}
+
+/**
+ * Adds several fixtures to one comp in one transaction: all of them, or none.
+ * data: { seasonId, fixtures: [{ line?, stage, leagueId?, roundLabel, sortOrder, playerAId, playerBId, bestOf }] }
+ * The page works out groups, round codes and sort orders; this checks them again.
+ */
+async function handleAddFixtures(data: Record<string, unknown>): Promise<Response> {
+  const seasonId = String(data.seasonId ?? "").trim();
+  if (!seasonId) return errorResponse("seasonId required");
+  const rows = Array.isArray(data.fixtures) ? data.fixtures as Record<string, unknown>[] : [];
+  if (!rows.length) return errorResponse("Enter at least one fixture.");
+  if (rows.length > 300) return errorResponse("Add at most 300 fixtures at a time.");
+
+  const sql = db();
+  const [season] = await sql<{ competition_type: string }[]>`
+    select competition_type from crossguns.seasons where season_id = ${seasonId}
+  `;
+  if (!season) return errorResponse("That comp was not found.");
+  const knockout = String(season.competition_type).toLowerCase() === "knockout";
+
+  const [groupRows, existing] = await Promise.all([
+    sql<{ league_id: string }[]>`
+      select league_id from crossguns.season_groups where season_id = ${seasonId}
+    `,
+    sql<{ stage: string; round_label: string; player_a_id: string; player_b_id: string }[]>`
+      select stage, round_label, player_a_id, player_b_id
+        from crossguns.fixtures where season_id = ${seasonId}
+    `,
+  ]);
+  const groups = new Set((groupRows as unknown as { league_id: string }[]).map((g) => String(g.league_id)));
+  const existingRows = existing as unknown as {
+    stage: string; round_label: string; player_a_id: string; player_b_id: string;
+  }[];
+  const pairKey = (round: string, a: string, b: string) => `${round}|${[a, b].sort().join("|")}`;
+  const pairs = new Set(existingRows.map((f) => pairKey(f.round_label, f.player_a_id, f.player_b_id)));
+  const usedStages = new Set(
+    existingRows.filter((f) => f.stage === "knockout")
+      .map((f) => parseKnockoutStageMatch(f.round_label).stageId)
+      .filter(Boolean),
+  );
+
+  const errors: string[] = [];
+  const codes = new Set<string>();
+  const ids = new Set<string>();
+  const out = rows.map((r, i) => {
+    const line = lineLabel(r, i);
+    const stage = String(r.stage ?? "").trim();
+    const roundLabel = String(r.roundLabel ?? "").trim();
+    const a = String(r.playerAId ?? "").trim();
+    const b = String(r.playerBId ?? "").trim();
+    const sortOrder = Number(r.sortOrder);
+    const bestOf = parseBestOf(r.bestOf);
+    let leagueId: string | null = null;
+
+    if (stage !== (knockout ? "knockout" : "league")) {
+      errors.push(`${line}: a ${knockout ? "knockout" : "league"} comp only takes ${knockout ? "knockout" : "league"} fixtures`);
+    }
+    if (!a || !b) errors.push(`${line}: two players are needed`);
+    else if (a === b) errors.push(`${line}: both players are the same`);
+    if (isWinnerOfPlayerId(a) || isWinnerOfPlayerId(b)) errors.push(`${line}: name the players, not a "Winner of"`);
+    if (!Number.isFinite(sortOrder)) errors.push(`${line}: sortOrder must be a number`);
+    if (bestOf === null) errors.push(`${line}: best of must be an odd number from 1 to 9`);
+
+    if (knockout) {
+      const parsed = parseKnockoutStageMatch(roundLabel);
+      const cap = KO_STAGE_CAPS[parsed.stageId];
+      if (!cap || codeForKnockoutStageMatch(parsed.stageId, parsed.matchNum) !== roundLabel ||
+          parsed.matchNum > cap.max) {
+        errors.push(`${line}: "${roundLabel}" is not a knockout round code`);
+      } else {
+        if (usedStages.has(parsed.stageId)) errors.push(`${line}: the ${cap.label} already has fixtures in this comp`);
+        if (codes.has(roundLabel)) errors.push(`${line}: ${roundLabel} is used twice`);
+        codes.add(roundLabel);
+      }
+    } else {
+      leagueId = String(r.leagueId ?? "").trim() || null;
+      if (!leagueId || !groups.has(leagueId)) errors.push(`${line}: that group is not part of this comp`);
+      if (!/^\d+$/.test(roundLabel)) errors.push(`${line}: the week must be a whole number`);
+    }
+    if (a && b && a !== b) {
+      const k = pairKey(roundLabel, a, b);
+      if (pairs.has(k)) errors.push(`${line}: that match is already in ${knockout ? "this round" : `week ${roundLabel}`}`);
+      pairs.add(k);
+      ids.add(a);
+      ids.add(b);
+    }
+    return {
+      season_id: seasonId,
+      league_id: leagueId,
+      stage: knockout ? "knockout" : "league",
+      round_label: roundLabel,
+      player_a_id: a,
+      player_b_id: b,
+      sort_order: Math.trunc(sortOrder) || 0,
+      best_of: bestOf ?? 3,
+    };
+  });
+
+  if (ids.size) {
+    const found = await sql<{ player_id: string }[]>`
+      select player_id from crossguns.players where player_id = any(${[...ids]})
+    `;
+    const have = new Set((found as unknown as { player_id: string }[]).map((p) => p.player_id));
+    for (const id of ids) if (!have.has(id)) errors.push(`Unknown player id: ${id}`);
+  }
+  if (errors.length) return errorResponse(errors.slice(0, 12).join("\n"));
+
+  try {
+    await sql.begin(async (tx) => {
+      await tx`insert into crossguns.fixtures ${tx(out)}`;
+    });
+  } catch (err) {
+    if ((err as { code?: string }).code === "23505") {
+      return errorResponse("One of these matches is already in that week or round. Nothing was added.", 409);
+    }
+    throw err;
+  }
+  return jsonResponse({ success: true, created: out.length });
 }
 
 async function requireResultEditor(
@@ -2482,6 +2703,8 @@ async function dispatchPost(envelope: PostEnvelope, req: Request): Promise<Respo
     case "upsertSeason": return handleUpsertSeason(envelope.data);
     case "upsertLeague": return handleUpsertLeague(envelope.data);
     case "upsertFixture": return handleUpsertFixture(envelope.data);
+    case "addPlayers": return handleAddPlayers(envelope.data);
+    case "addFixtures": return handleAddFixtures(envelope.data);
     case "approveFixtureResult": return handleApproveFixtureResult(envelope);
     case "deleteFixture": return handleDeleteFixture(envelope.data);
     case "deleteHandicap": return handleDeleteHandicap(envelope.data);
