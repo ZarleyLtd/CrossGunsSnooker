@@ -10,3 +10,6 @@ node_modules/
 
 # Migration script reports
 scripts/migration-reports/
+
+# Feedback review working files (jp-feedback-review)
+.feedback/

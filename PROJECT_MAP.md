@@ -62,6 +62,9 @@ revision is preserved as the `pre-supabase-migration` git tag.
   from `CROSSGUNS_ADMIN_SECRET` and stored in `sessionStorage` under
   `crossgunsAdminToken`.
 
+## Page to files (for reviewing feedback reports)
+A report's `page` is the page's `body[data-page]`. Each page is `<data-page>.html` (`home` is `index.html`, `error` is `404.html`; `admin-passcode.html` and `admin-passcodes.html` say `admin-accounts`, and the old `admin.html`, `admin-season.html` and `admin-league-seasons.html` say `admin-competitions`) with its module in `assets/js/pages/` (`index.js`, `fixtures.js`, `results.js`, `leagues.js`, `handicaps.js`, `top-breaks.js`, `rules.js`, `admin-*.js`, `feedback.js`), routed by `assets/js/main.js`. Shared pieces: menu and footer in `components/` (pasted into every page), sign-in and the account dialogs in `utils/player-session.js`, invite and reset codes in `components/code-dialog.js`, Admin Mode in `utils/admin-mode.js`, result entry in `pages/fixtures.js` and `components/result-slip-upload.js`, brackets in `components/knockout-renderer.js` and `utils/knockout-bracket.js`, standings in `components/league-standings.js`, help text in `utils/help-catalog.js`. Server: `supabase/functions/crossguns-api/index.ts` (reports in `feedback.ts`, accounts in `accounts.ts`).
+
 ## Page UX (parity with the legacy Publii build)
 - `index.html`: hero + 3 group leaders (`#g1-leader`, `#g2-leader`, `#g3-leader`).
   Tied leaders shown as "X & Y (tied)" when Pts/+/-/W match.
