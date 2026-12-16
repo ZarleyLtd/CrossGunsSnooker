@@ -87,19 +87,31 @@
         </div>
         <div class="entry-wrapper content__entry" id="adminAccountsRoot">
           <p id="adminAccountsGate" class="msg msg--info">
-            Unlock <strong>Admin Mode</strong> from the menu to make invites and manage player accounts.
+            Unlock <strong>Admin Mode</strong> from the menu to make invites and manage accounts.
           </p>
           <div id="adminAccountsPanel" class="admin-container" hidden>
             <p id="adminAcMsg" class="msg" hidden></p>
             <section class="admin-account-section">
               <h2>New invite</h2>
-              <p>An invite registers one player. You send them a link; they choose a nickname and a password. It works once, for 30 days. A new invite for the same player replaces the old one.</p>
+              <p>An invite registers one player, or an account that is not a player (for example someone who approves scores). You send them a link; they choose a nickname and a password. It works once, for 30 days. A new invite for the same player replaces the old one.</p>
               <div class="admin-account-form">
                 <div class="field">
                   <label for="adminAcPlayer">Player</label>
                   <select id="adminAcPlayer" data-help="accounts.player">
                     <option value="">Loading players…</option>
                   </select>
+                </div>
+                <div class="field" id="adminAcRoleField" hidden>
+                  <label for="adminAcRole">Role</label>
+                  <select id="adminAcRole" data-help="accounts.role">
+                    <option value="">None</option>
+                    <option value="approver">Approver</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <div class="field" id="adminAcNoteField" hidden>
+                  <label for="adminAcNote">Note (who it is for)</label>
+                  <input type="text" id="adminAcNote" maxlength="80" autocomplete="off" placeholder="e.g. Finbar" data-help="accounts.note" />
                 </div>
                 <div class="admin-account-form__action">
                   <button type="button" class="btn admin-ac-btn" id="adminAcIssue" data-help="accounts.issue">Make invite</button>
@@ -113,7 +125,7 @@
               </div>
             </section>
             <section class="admin-account-section">
-              <h2>Player accounts</h2>
+              <h2>Accounts</h2>
               <div id="adminAcAccounts" class="admin-player-picks admin-item-list" data-help="accounts.list">
                 <p class="admin-player-picks__hint"><em>Loading…</em></p>
               </div>

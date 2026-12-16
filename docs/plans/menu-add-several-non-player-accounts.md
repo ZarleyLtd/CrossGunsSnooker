@@ -1,6 +1,6 @@
 # Menu tidy-up, "Add several" for players and fixtures, and non-player accounts
 
-Status: **A and B built** (PR #10, not yet merged). **C built** on branch `add-several`, stacked on #10, and `crossguns-api` deployed with `addPlayers` and `addFixtures` (16 Dec 2026). D planned.
+Status: **A and B built** (PR #10, not yet merged). **C built** (PR #11, stacked on #10); `crossguns-api` deployed with `addPlayers` and `addFixtures`. **D built** on branch `non-player-accounts`, stacked on #11; migration applied and `crossguns-api` deployed (all 16 Dec 2026). Still to do: the `USER_ACCOUNT.md` note in cursor-sites-shared.
 
 Four pieces of work, each one PR:
 
@@ -111,6 +111,23 @@ CrossGuns' dialogs are native `<dialog>` elements in the page (like `#admin-fixt
 ## D. Non-player accounts
 
 Today every account belongs to a player: `crossguns.accounts.player_id` is `NOT NULL` with a unique index, and several queries inner-join `players`. A non-player account has no player. It may be an **Approver** or an **Admin**, or neither.
+
+**As built (16 Dec 2026):**
+
+- Migration `20261216131918_crossguns_non_player_accounts.sql` is applied. The role check allows null.
+- `crossguns-api` is deployed. It still works with the client on `main`, which never makes a non-player invite. The client on `main` would drop a stored account that has no player, so non-player accounts need this branch merged.
+- The Accounts page:
+  - The picker has **Non-player**, and choosing it shows **Role** (None, Approver, Admin) and **Note (who it is for)**.
+  - The note is stored as the invite's `label`, as typed, with no default. It shows on the unused invite ("Invite for Finbar (Approver)"), and once the invite is used, on the account ("Not a player · for Finbar", from `listAccounts` `inviteNote`).
+  - Lists and dialogs say **Not a player**.
+  - The "Player accounts" heading is now **Accounts**.
+- The invite message has a non-player wording for each role.
+- Register's old "You are" picker is gone, along with the `register` request's `playerId`.
+- Tested:
+  - The Accounts page, Register preview, sign-in, nav, account dialog and stored-session read-back, in headless Edge with the API stubbed.
+  - The database paths in a rolled-back transaction: accounts with no player, the left join, and the role check.
+  - The live function: preview, connect and whoAmI still answer as before; `npm run verify` passes.
+  - Not yet tested: a real non-player invite and registration.
 
 ### D1. Migration `crossguns_non_player_accounts`
 

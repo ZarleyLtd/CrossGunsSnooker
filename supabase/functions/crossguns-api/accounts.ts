@@ -111,11 +111,25 @@ function flagBool(value: unknown) {
   return value === true || value === "t" || value === "true" || value === 1;
 }
 
+/** Roles an invite can give a non-player account. Admin and approver exclude each other. */
+const GRANT_ROLES = ["approver", "admin"] as const;
+type GrantRole = typeof GRANT_ROLES[number];
+
+function grantRole(value: unknown): GrantRole | null {
+  const v = String(value ?? "").trim().toLowerCase();
+  return (GRANT_ROLES as readonly string[]).includes(v) ? v as GrantRole : null;
+}
+
+/** An account with no player (player_id null) is a non-player account: playerId is "". */
+function playerIdOf(value: unknown) {
+  return value == null ? "" : String(value);
+}
+
 function publicAccount(row: Record<string, unknown>): PublicAccount {
   return {
     id: String(row.id ?? row.account_id),
     handle: String(row.handle),
-    playerId: String(row.player_id),
+    playerId: playerIdOf(row.player_id),
     playerName: String(row.player_name ?? ""),
     isAdmin: flagBool(row.is_admin),
     isApprover: flagBool(row.is_approver),
@@ -150,7 +164,7 @@ async function findSession(sql: Sql, token: string) {
            p.player_name
     from crossguns.sessions s
     join crossguns.accounts a on a.id = s.account_id
-    join crossguns.players p on p.player_id = a.player_id
+    left join crossguns.players p on p.player_id = a.player_id
     where s.token_hash = ${tokenHash}
       and s.revoked_at is null
       and s.expires_at > now()
@@ -193,7 +207,7 @@ export async function readPlayerSession(sql: Sql, token: unknown): Promise<Playe
   await touchSession(sql, String(row.session_id), String(row.account_id));
   return {
     accountId: String(row.account_id),
-    playerId: String(row.player_id),
+    playerId: playerIdOf(row.player_id),
     handle: String(row.handle),
     isAdmin: flagBool(row.is_admin),
     isApprover: flagBool(row.is_approver),
@@ -207,7 +221,6 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
   const inviteCode = normCode(data.inviteCode);
   const handle = normHandle(data.handle);
   const password = String(data.password ?? "");
-  const clientPlayerId = String(data.playerId ?? "").trim();
   if (!inviteCode) throw new ApiError("Invite code is required");
   const handleErr = validateHandle(handle);
   if (handleErr) throw new ApiError(handleErr);
@@ -223,7 +236,7 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
   try {
     return await sql.begin(async (tx) => {
       const invites = await tx`
-        select id, player_id
+        select id, player_id, grant_role
         from crossguns.invites
         where code_hash = ${inviteHash}
           and purpose = 'register'
@@ -234,11 +247,12 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
       const invite = invites[0];
       if (!invite) throw new ApiError("Invite code is invalid, used, or expired", 403);
 
-      // The invite names the player. Only invites made before Dec 2026 have none: then the
-      // client's choice is used.
-      const playerId = invite.player_id ? String(invite.player_id) : clientPlayerId;
-      if (!playerId || playerId.startsWith("wo:")) {
-        throw new ApiError("Choose one of the players already in the league.");
+      // The invite names the player, or names none: then it makes a non-player account, with the
+      // invite's role (approver, admin or none).
+      const playerId = invite.player_id ? String(invite.player_id) : null;
+      const role = playerId ? null : grantRole(invite.grant_role);
+      if (playerId && playerId.startsWith("wo:")) {
+        throw new ApiError("This invite is not for a player in the league. Ask for a new one.");
       }
 
       const handles = await tx`
@@ -246,25 +260,32 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
       `;
       if (handles.length) throw new ApiError("That nickname is already taken");
 
-      const players = await tx`
-        select p.player_id, p.player_name,
-               exists(
-                 select 1 from crossguns.accounts a where a.player_id = p.player_id
-               ) as claimed
-        from crossguns.players p
-        where p.player_id = ${playerId}
-        limit 1
-      `;
-      const player = players[0];
-      if (!player) throw new ApiError("Choose one of the players already in the league.");
-      if (player.claimed === true || player.claimed === "t" || player.claimed === "true") {
-        throw new ApiError("That player already has an account. Connect instead.");
+      let playerName = "";
+      if (playerId) {
+        const players = await tx`
+          select p.player_id, p.player_name,
+                 exists(
+                   select 1 from crossguns.accounts a where a.player_id = p.player_id
+                 ) as claimed
+          from crossguns.players p
+          where p.player_id = ${playerId}
+          limit 1
+        `;
+        const player = players[0];
+        if (!player) throw new ApiError("This invite's player is no longer in the league. Ask for a new invite.");
+        if (flagBool(player.claimed)) {
+          throw new ApiError("That player already has an account. Connect instead.");
+        }
+        playerName = String(player.player_name ?? "");
       }
 
       const created = await tx`
-        insert into crossguns.accounts (handle, password_hash, player_id, invite_id)
-        values (${handle}, ${passwordHash}, ${playerId}, ${String(invite.id)}::uuid)
-        returning id, handle, player_id
+        insert into crossguns.accounts (handle, password_hash, player_id, invite_id, is_admin, is_approver)
+        values (
+          ${handle}, ${passwordHash}, ${playerId}, ${String(invite.id)}::uuid,
+          ${role === "admin"}, ${role === "approver"}
+        )
+        returning id, handle, player_id, is_admin, is_approver
       `;
       const account = created[0]!;
       const claimed = await tx`
@@ -283,9 +304,9 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
           id: account.id,
           handle: account.handle,
           player_id: account.player_id,
-          player_name: player.player_name,
-          is_admin: false,
-          is_approver: false,
+          player_name: playerName,
+          is_admin: account.is_admin,
+          is_approver: account.is_approver,
         }),
       };
     });
@@ -309,7 +330,7 @@ export async function connectAccount(sql: Sql, req: Request, data: Record<string
   const rows = await sql`
     select a.id, a.handle, a.password_hash, a.player_id, a.disabled_at, a.is_admin, a.is_approver, p.player_name
     from crossguns.accounts a
-    join crossguns.players p on p.player_id = a.player_id
+    left join crossguns.players p on p.player_id = a.player_id
     where a.handle = ${handle}
     limit 1
   `;
@@ -449,6 +470,28 @@ export async function issueInvite(sql: Sql, data: Record<string, unknown>) {
     };
   }
 
+  // A non-player invite names no player. It may give the new account a role.
+  if (data.nonPlayer === true || data.nonPlayer === "true") {
+    const role = grantRole(data.role);
+    if (String(data.role ?? "").trim() && !role) throw new ApiError("role must be approver or admin");
+    // The label is the admin's note on who the invite is for ("Finbar"); it stays with the account.
+    const rows = await sql`
+      insert into crossguns.invites (purpose, code_hash, label, grant_role, expires_at)
+      values ('register', ${codeHash}, ${label}, ${role}, ${expiresAt})
+      returning purpose, label, expires_at
+    `;
+    return {
+      code,
+      purpose: rows[0]!.purpose,
+      label: rows[0]!.label,
+      nonPlayer: true,
+      role: role ?? "",
+      playerId: "",
+      playerName: "",
+      expiresAt: rows[0]!.expires_at,
+    };
+  }
+
   // A registration invite names its player. Making a new one revokes that player's other unused
   // invites, so only the newest link works.
   const player = await invitablePlayer(sql, String(data.playerId ?? "").trim());
@@ -488,7 +531,7 @@ export async function previewInvite(sql: Sql, req: Request, data: Record<string,
   if (!inviteCode) throw new ApiError("Invite code is required");
   const codeHash = await sha256Hex(inviteCode);
   const rows = await sql`
-    select i.player_id, i.expires_at, p.player_name,
+    select i.player_id, i.grant_role, i.expires_at, p.player_name,
            exists(select 1 from crossguns.accounts a where a.player_id = i.player_id) as claimed
     from crossguns.invites i
     left join crossguns.players p on p.player_id = i.player_id
@@ -508,6 +551,8 @@ export async function previewInvite(sql: Sql, req: Request, data: Record<string,
       purpose: "register",
       playerId: invite.player_id ? String(invite.player_id) : "",
       playerName: invite.player_name ? String(invite.player_name) : "",
+      nonPlayer: !invite.player_id,
+      role: invite.player_id ? "" : (grantRole(invite.grant_role) ?? ""),
       expiresAt: invite.expires_at,
     },
   };
@@ -564,7 +609,7 @@ export async function changePassword(
 
 export async function listInvites(sql: Sql) {
   const rows = await sql`
-    select i.id, i.purpose, i.label, i.expires_at, i.created_at, a.handle,
+    select i.id, i.purpose, i.label, i.expires_at, i.created_at, a.handle, i.player_id, i.grant_role,
            coalesce(ip.player_name, p.player_name) as player_name
     from crossguns.invites i
     left join crossguns.accounts a on a.id = i.account_id
@@ -582,6 +627,8 @@ export async function listInvites(sql: Sql) {
     createdAt: row.created_at,
     handle: row.handle,
     playerName: row.player_name,
+    nonPlayer: row.purpose === "register" && !row.player_id,
+    role: row.purpose === "register" && !row.player_id ? (grantRole(row.grant_role) ?? "") : "",
   }));
 }
 
@@ -601,16 +648,20 @@ export async function revokeInvite(sql: Sql, data: Record<string, unknown>) {
 
 export async function listAccounts(sql: Sql) {
   const rows = await sql`
-    select a.id, a.handle, a.player_id, a.is_admin, a.is_approver, a.disabled_at, a.created_at, a.last_seen_at, p.player_name
+    select a.id, a.handle, a.player_id, a.is_admin, a.is_approver, a.disabled_at, a.created_at, a.last_seen_at, p.player_name,
+           case when a.player_id is null then i.label end as invite_note
     from crossguns.accounts a
-    join crossguns.players p on p.player_id = a.player_id
+    left join crossguns.players p on p.player_id = a.player_id
+    left join crossguns.invites i on i.id = a.invite_id
     order by a.handle asc
   `;
   return rows.map((row) => ({
     id: row.id,
     handle: row.handle,
-    playerId: row.player_id,
-    playerName: row.player_name,
+    playerId: playerIdOf(row.player_id),
+    playerName: row.player_name ?? "",
+    // A non-player account's invite note: who the admin made the invite for.
+    inviteNote: row.invite_note ?? "",
     isAdmin: flagBool(row.is_admin),
     isApprover: flagBool(row.is_approver),
     disabled: row.disabled_at != null,
