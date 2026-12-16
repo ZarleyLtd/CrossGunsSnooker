@@ -29,6 +29,15 @@
 // result_approved is true for admin- and approver-entered scores, and false
 // until an admin/approver approves a player-entered score.
 //
+// Account actions (POST, no admin token): register { inviteCode, handle, password },
+// connect { handle, password }, resetPassword { handle, resetCode, newPassword },
+// previewInvite { inviteCode } (no sign-in; says which player an invite registers),
+// whoAmI, signOut and changePassword { currentPassword, newPassword } (these three use the
+// sessionToken; changePassword ends the account's other sessions). Admin only:
+// issueInvite { purpose: register, playerId } or { purpose: reset, accountId }, listInvites,
+// revokeInvite, listAccounts, disableAccount, setAccountAdmin, setAccountApprover.
+// People see "nickname"; the API field stays `handle`.
+//
 // Standings ordering = the full CrossGuns tiebreak chain:
 //   1. points desc
 //   2. frame_diff desc
@@ -42,11 +51,13 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { decode as base64Decode } from "https://deno.land/std@0.208.0/encoding/base64.ts";
 import {
   ApiError,
+  changePassword,
   connectAccount,
   disableAccount,
   issueInvite,
   listAccounts,
   listInvites,
+  previewInvite,
   readPlayerSession,
   registerAccount,
   resetAccountPassword,
@@ -1292,6 +1303,8 @@ const PUBLIC_POST_ACTIONS = new Set([
   "resetPassword",
   "signOut",
   "whoAmI",
+  "previewInvite",
+  "changePassword",
 ]);
 
 const PLAYER_RESULT_ACTIONS = new Set([
@@ -2364,6 +2377,10 @@ async function dispatchAccount(envelope: PostEnvelope, req: Request): Promise<Re
         return accountResult(await signOutAccount(sql, envelope.sessionToken));
       case "whoAmI":
         return accountResult(await whoAmIAccount(sql, envelope.sessionToken));
+      case "previewInvite":
+        return accountResult(await previewInvite(sql, req, envelope.data));
+      case "changePassword":
+        return accountResult(await changePassword(sql, req, envelope.sessionToken, envelope.data));
       default:
         return errorResponse(`Unknown action: ${envelope.action}`, 400);
     }

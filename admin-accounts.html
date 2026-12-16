@@ -28,6 +28,7 @@
     <script src="assets/js/utils/formatters.js"></script>
     <script src="assets/js/utils/image-loader.js"></script>
     <script src="assets/js/utils/brief-message.js"></script>
+    <script src="assets/js/components/code-dialog.js"></script>
     <script defer src="assets/js/pages/admin-accounts.js"></script>
     <script src="assets/js/utils/help-catalog.js"></script>
     <script src="assets/js/components/contextual-help.js"></script>
@@ -58,7 +59,7 @@
             <button type="button" class="nav-account-connect" data-help="chrome.connect">Connect</button>
           </li>
           <li class="nav-account-signed-in" hidden>
-            <span class="nav-account-who" data-help="chrome.account"></span>
+            <button type="button" class="nav-account-who" data-help="chrome.account" aria-haspopup="dialog"></button>
           </li>
           <li class="nav-account-signed-in" hidden>
             <button type="button" class="nav-account-signout" data-help="chrome.signOut">Sign out</button>
@@ -87,26 +88,27 @@
         </div>
         <div class="entry-wrapper content__entry" id="adminAccountsRoot">
           <p id="adminAccountsGate" class="msg msg--info">
-            Unlock <strong>Admin Mode</strong> from the menu to issue registration codes and manage player accounts.
+            Unlock <strong>Admin Mode</strong> from the menu to make invites and manage player accounts.
           </p>
           <div id="adminAccountsPanel" class="admin-container" hidden>
             <p id="adminAcMsg" class="msg" hidden></p>
             <section class="admin-account-section">
-              <h2>New code</h2>
-              <p>A registration code is used once. The player chooses a handle, a password, and which existing player they are. It expires after 30 days.</p>
+              <h2>New invite</h2>
+              <p>An invite registers one player. You send them a link; they choose a nickname and a password. It works once, for 30 days. A new invite for the same player replaces the old one.</p>
               <div class="admin-account-form">
                 <div class="field">
-                  <label for="adminAcLabel">Note</label>
-                  <input type="text" id="adminAcLabel" data-help="accounts.note" maxlength="80" placeholder="Optional, e.g. for Sam" />
+                  <label for="adminAcPlayer">Player</label>
+                  <select id="adminAcPlayer" data-help="accounts.player">
+                    <option value="">Loading players…</option>
+                  </select>
                 </div>
                 <div class="admin-account-form__action">
-                  <button type="button" class="btn admin-ac-btn" id="adminAcIssue" data-help="accounts.issue">Issue code</button>
+                  <button type="button" class="btn admin-ac-btn" id="adminAcIssue" data-help="accounts.issue">Make invite</button>
                 </div>
               </div>
-              <div id="adminAcCodeBox" data-help="accounts.code" hidden></div>
             </section>
             <section class="admin-account-section">
-              <h2>Unused codes</h2>
+              <h2>Unused invites and reset codes</h2>
               <div id="adminAcInvites" data-help="accounts.invites" class="admin-player-picks admin-item-list">
                 <p class="admin-player-picks__hint"><em>Loading…</em></p>
               </div>
@@ -130,10 +132,9 @@
               <div class="admin-ac-dialog__actions">
                 <button type="button" class="btn admin-ac-btn" id="adminAcToggleAdmin" data-help="accounts.admin">Make admin</button>
                 <button type="button" class="btn admin-ac-btn" id="adminAcToggleApprover" data-help="accounts.approver">Make approver</button>
-                <button type="button" class="btn admin-ac-btn" id="adminAcReset" data-help="accounts.reset">Issue password reset</button>
+                <button type="button" class="btn admin-ac-btn" id="adminAcReset" data-help="accounts.reset">Make reset code</button>
                 <button type="button" class="btn admin-ac-btn btn-danger" id="adminAcDisable" data-help="accounts.disable">Disable account</button>
               </div>
-              <div id="adminAcResetBox" hidden></div>
               <p id="adminAcAccountMsg" class="msg" hidden></p>
             </div>
           </div>

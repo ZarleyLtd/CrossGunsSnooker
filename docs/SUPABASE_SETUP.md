@@ -157,6 +157,33 @@ club PIN; rotating it invalidates existing tokens. If the secret is unset,
 
 Errors return `{ success: false, error: "..." }` with HTTP 4xx/5xx.
 
+### POST actions (player accounts)
+
+Player accounts follow the shared Connect-style pattern
+(`cursor-sites-shared/account/USER_ACCOUNT.md`). People see "nickname"; the
+field is `handle`. Tables: `crossguns.accounts`, `crossguns.invites` (invites
+and reset codes, `purpose` = `register` or `reset`; a register invite names its
+`player_id`) and `crossguns.sessions`. Codes and session tokens are stored as
+SHA-256 hashes, passwords with bcrypt. Code is in
+`supabase/functions/crossguns-api/accounts.ts`.
+
+| Action           | Who | `data` fields (summary) |
+| ---------------- | --- | ----------------------- |
+| `previewInvite`  | anyone (rate-limited) | `inviteCode` -> `invite: { playerId, playerName, expiresAt }` |
+| `register`       | anyone (rate-limited) | `inviteCode`, `handle`, `password`; the player comes from the invite (`playerId` only for invites made before Dec 2026) |
+| `connect`        | anyone (rate-limited) | `handle`, `password` -> `sessionToken`, `account` |
+| `resetPassword`  | anyone (rate-limited) | `handle`, `resetCode`, `newPassword`; ends all the account's sessions |
+| `whoAmI`         | session | -> `account` |
+| `signOut`        | session | ends this session |
+| `changePassword` | session | `currentPassword`, `newPassword`; ends the account's other sessions |
+| `issueInvite`    | admin | `{ purpose: "register", playerId }` (revokes that player's other unused invites; 30 days) or `{ purpose: "reset", accountId }` (24 hours) -> `code` (shown once), `expiresAt` |
+| `listInvites`, `revokeInvite` | admin | unused invites and reset codes; `inviteId` |
+| `listAccounts`, `disableAccount`, `setAccountAdmin`, `setAccountApprover` | admin | `accountId`, `isAdmin`, `isApprover` |
+
+Links made on the Accounts page: `index.html?invite=<code>` opens Register,
+`index.html?reset=<code>&handle=<nickname>` opens Reset password; both are
+removed from the address on load (`player-session.js`).
+
 ## Setup from scratch
 
 If you ever need to recreate this from a fresh Supabase project:

@@ -1,4 +1,5 @@
-// Admin — player accounts, registration codes, and password reset codes.
+// Admin — player accounts, invites (each names a player) and password reset codes.
+// New codes are shown once in CodeDialog (components/code-dialog.js), with a message to share.
 
 var AdminAccountsPage = (function () {
   function esc(s) {
@@ -10,35 +11,7 @@ var AdminAccountsPage = (function () {
   }
 
   function formatWhen(value) {
-    if (!value) return '';
-    var d = new Date(value);
-    if (isNaN(d.getTime())) return String(value);
-    try {
-      return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    } catch (e) {
-      return d.toLocaleString();
-    }
-  }
-
-  function codeBlock(code, purpose, handle, expiresAt) {
-    var kind = purpose === 'reset' ? 'password reset' : 'registration';
-    var lead = purpose === 'reset'
-      ? 'Shown once. Send this password reset code for ' + (handle || 'the account') + ', then it cannot be looked up again.'
-      : 'Shown once. Send this registration code, then it cannot be looked up again.';
-    return (
-      '<p class="admin-ac-code__lead">' + esc(lead) + '</p>' +
-      '<p class="account-code">' + esc(code) + '</p>' +
-      '<p class="admin-ac-code__actions">' +
-      '<button type="button" class="btn admin-ac-btn" data-help="accounts.copy" data-copy-code="' + esc(code) + '">Copy</button>' +
-      (typeof navigator !== 'undefined' && navigator.share
-        ? '<button type="button" class="btn admin-ac-btn" data-help="accounts.share" data-share-code="' + esc(code) +
-          '" data-share-purpose="' + esc(purpose) +
-          '" data-share-handle="' + esc(handle || '') +
-          '">Share</button>'
-        : '') +
-      '</p>' +
-      '<p class="admin-ac-code__expires">Expires ' + esc(formatWhen(expiresAt)) + '. This ' + esc(kind) + ' code is used once.</p>'
-    );
+    return CodeDialog.formatWhen(value);
   }
 
   var self = {
@@ -57,19 +30,6 @@ var AdminAccountsPage = (function () {
       });
       document.getElementById('adminAcIssue').addEventListener('click', function () {
         me.issue();
-      });
-      document.addEventListener('click', function (e) {
-        var copyBtn = e.target.closest('[data-copy-code]');
-        if (copyBtn) {
-          e.preventDefault();
-          me.copyCode(copyBtn.getAttribute('data-copy-code'), copyBtn);
-          return;
-        }
-        var shareBtn = e.target.closest('[data-share-code]');
-        if (shareBtn) {
-          e.preventDefault();
-          me.shareCode(shareBtn);
-        }
       });
       if (this.el.accountClose) {
         this.el.accountClose.addEventListener('click', function () {
@@ -109,8 +69,7 @@ var AdminAccountsPage = (function () {
         gate: document.getElementById('adminAccountsGate'),
         panel: document.getElementById('adminAccountsPanel'),
         msg: document.getElementById('adminAcMsg'),
-        label: document.getElementById('adminAcLabel'),
-        codeBox: document.getElementById('adminAcCodeBox'),
+        player: document.getElementById('adminAcPlayer'),
         invites: document.getElementById('adminAcInvites'),
         accounts: document.getElementById('adminAcAccounts'),
         accountModal: document.getElementById('adminAcAccountModal'),
@@ -123,7 +82,6 @@ var AdminAccountsPage = (function () {
         toggleApprover: document.getElementById('adminAcToggleApprover'),
         resetBtn: document.getElementById('adminAcReset'),
         disableBtn: document.getElementById('adminAcDisable'),
-        resetBox: document.getElementById('adminAcResetBox'),
       };
     },
 
@@ -155,12 +113,14 @@ var AdminAccountsPage = (function () {
       return Promise.all([
         ApiClient.post('listAccounts', {}),
         ApiClient.post('listInvites', {}),
+        ApiClient.get({ action: 'getPlayers' }),
       ])
         .then(function (results) {
           me.flash('', false);
           me.accounts = results[0].accounts || [];
           me.renderAccounts(me.accounts);
           me.renderInvites(results[1].invites || []);
+          me.renderPlayerPicker(results[2].players || []);
           if (me.openAccountId) me.refreshOpenAccount(true);
         })
         .catch(function (err) {
@@ -221,9 +181,10 @@ var AdminAccountsPage = (function () {
       }
       host.innerHTML = invites
         .map(function (invite) {
-          var title = invite.purpose === 'reset' ? 'Password reset' : 'Registration';
+          var title = invite.purpose === 'reset'
+            ? 'Reset code' + (invite.handle ? ' for ' + invite.handle : '')
+            : 'Invite' + (invite.playerName ? ' for ' + invite.playerName : '');
           var meta = [];
-          if (invite.purpose === 'reset' && invite.handle) meta.push('for ' + invite.handle);
           if (invite.label) meta.push(invite.label);
           meta.push('expires ' + formatWhen(invite.expiresAt));
           return (
@@ -249,6 +210,32 @@ var AdminAccountsPage = (function () {
             });
         });
       });
+    },
+
+    /** Players without an account (and not walkovers), for New invite. Keeps the current choice. */
+    renderPlayerPicker: function (players) {
+      var select = this.el.player;
+      if (!select) return;
+      var keep = select.value;
+      var open = players
+        .filter(function (p) {
+          return p && p.playerId && !p.claimed && String(p.playerId).indexOf('wo:') !== 0;
+        })
+        .sort(function (a, b) {
+          return String(a.playerName || a.playerId).localeCompare(String(b.playerName || b.playerId));
+        });
+      if (!open.length) {
+        select.innerHTML = '<option value="">Every player has an account</option>';
+        return;
+      }
+      select.innerHTML =
+        '<option value="">Choose a player</option>' +
+        open
+          .map(function (p) {
+            return '<option value="' + esc(p.playerId) + '">' + esc(p.playerName || p.playerId) + '</option>';
+          })
+          .join('');
+      if (keep && open.some(function (p) { return String(p.playerId) === keep; })) select.value = keep;
     },
 
     openAccount: function (id) {
@@ -290,7 +277,7 @@ var AdminAccountsPage = (function () {
       if (this.el.accountHint) {
         this.el.accountHint.textContent = account.disabled
           ? 'This account is disabled. They are signed out and cannot connect.'
-          : 'Admin accounts can manage the league while they are signed in. Approver accounts can enter, edit, and approve scores for any match. Those scores are approved immediately. They cannot use the other admin tools. A password reset code is used once and lasts 24 hours.';
+          : 'Admin accounts can manage the league while they are signed in. Approver accounts can enter, edit, and approve scores for any match. Those scores are approved immediately. They cannot use the other admin tools. A reset code is used once and lasts 24 hours; you send them a link that fills it in.';
       }
       if (this.el.toggleAdmin) {
         this.el.toggleAdmin.textContent = account.isAdmin ? 'Remove admin' : 'Make admin';
@@ -302,10 +289,6 @@ var AdminAccountsPage = (function () {
       }
       if (this.el.resetBtn) this.el.resetBtn.hidden = !!account.disabled;
       if (this.el.disableBtn) this.el.disableBtn.hidden = !!account.disabled;
-      if (!keepCode && this.el.resetBox) {
-        this.el.resetBox.hidden = true;
-        this.el.resetBox.innerHTML = '';
-      }
       if (!keepCode) this.dialogMsg('', false);
     },
 
@@ -404,18 +387,32 @@ var AdminAccountsPage = (function () {
       var me = this;
       var account = this.accountById(this.openAccountId);
       if (!account) return;
-      this.dialogMsg('Issuing reset code…', false);
-      ApiClient.post('issueInvite', { purpose: 'reset', accountId: account.id })
-        .then(function (r) {
-          me.el.resetBox.hidden = false;
-          me.el.resetBox.innerHTML = codeBlock(r.code, 'reset', account.handle, r.expiresAt);
-          return me.load();
-        })
-        .then(function () {
-          me.dialogMsg('Reset code created.', false);
+      ConfirmDialog.show({
+        title: 'Make a reset code for ' + account.handle + '?',
+        message: 'You send them a link that opens Reset password with their nickname and the code filled in. It works once, for 24 hours.',
+        confirmLabel: 'Make reset code',
+      })
+        .then(function (ok) {
+          if (!ok) return;
+          me.dialogMsg('Making a reset code…', false);
+          return ApiClient.post('issueInvite', { purpose: 'reset', accountId: account.id }).then(function (r) {
+            me.dialogMsg('', false);
+            var handle = r.handle || account.handle;
+            var link = CodeDialog.resetLink(r.code, handle);
+            CodeDialog.show({
+              title: 'Reset code for ' + handle,
+              intro: 'Send this to <strong>' + esc(handle) + '</strong> so they can choose a new password.',
+              code: r.code,
+              expiresAt: r.expiresAt,
+              link: link,
+              message: CodeDialog.resetMessage({ handle: handle, link: link, code: r.code, expiresAt: r.expiresAt }),
+              shareLabel: 'Share code',
+            });
+            return me.load();
+          });
         })
         .catch(function (err) {
-          me.dialogMsg(err.message || 'Could not issue reset code', true);
+          me.dialogMsg(err.message || 'Could not make a reset code', true);
         });
     },
 
@@ -445,68 +442,32 @@ var AdminAccountsPage = (function () {
 
     issue: function () {
       var me = this;
-      this.flash('Issuing code…', false);
-      ApiClient.post('issueInvite', {
-        purpose: 'register',
-        label: this.el.label.value,
-      })
+      var playerId = this.el.player ? this.el.player.value : '';
+      if (!playerId) {
+        this.flash('Choose the player this invite is for.', true);
+        if (this.el.player) this.el.player.focus();
+        return;
+      }
+      this.flash('Making an invite…', false);
+      ApiClient.post('issueInvite', { purpose: 'register', playerId: playerId })
         .then(function (r) {
-          me.el.codeBox.hidden = false;
-          me.el.codeBox.innerHTML = codeBlock(r.code, 'register', '', r.expiresAt);
-          me.el.label.value = '';
-          me.flash('Code created.', false);
+          me.flash('', false);
+          var link = CodeDialog.inviteLink(r.code);
+          CodeDialog.show({
+            title: 'Invite for ' + r.playerName,
+            intro: 'Send this to <strong>' + esc(r.playerName) + '</strong>. The link opens Register with the code filled in.',
+            code: r.code,
+            expiresAt: r.expiresAt,
+            link: link,
+            message: CodeDialog.inviteMessage({ playerName: r.playerName, link: link, code: r.code, expiresAt: r.expiresAt }),
+            shareLabel: 'Share invite',
+          });
+          if (me.el.player) me.el.player.value = '';
           me.load();
         })
         .catch(function (err) {
-          me.flash(err.message || 'Could not issue code', true);
+          me.flash(err.message || 'Could not make an invite', true);
         });
-    },
-
-    copyCode: function (code, anchor) {
-      var text = String(code || '');
-      if (!text) return;
-      function done() {
-        if (typeof BriefMessage !== 'undefined') BriefMessage.show('Copied', anchor, { durationMs: 1200 });
-      }
-      function legacy() {
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          done();
-        } catch (e) {
-          if (typeof BriefMessage !== 'undefined') BriefMessage.show('Could not copy the code', anchor);
-        }
-        document.body.removeChild(ta);
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(legacy);
-      } else {
-        legacy();
-      }
-    },
-
-    shareCode: function (btn) {
-      var me = this;
-      var code = btn.getAttribute('data-share-code') || '';
-      var purpose = btn.getAttribute('data-share-purpose') || 'register';
-      var handle = btn.getAttribute('data-share-handle') || '';
-      var text = purpose === 'reset'
-        ? 'Password reset code for ' + (handle || 'account') + ': ' + code
-        : 'Registration code: ' + code;
-      if (navigator.share) {
-        navigator.share({ title: 'ierne snooker', text: text }).catch(function (err) {
-          if (err && err.name === 'AbortError') return;
-          me.copyCode(code, btn);
-        });
-        return;
-      }
-      this.copyCode(code, btn);
     },
   };
 

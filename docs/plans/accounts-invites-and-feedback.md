@@ -1,6 +1,6 @@
 # Accounts up to date with the spec, feedback reports, and confirm dialog
 
-Status: **C built** on branch `confirm-dialog` (16 Dec 2026, not yet committed), except C5, which comes with A3. A and B planned.
+Status: **C merged** (PR #2, 16 Dec 2026). **A built** on branch `accounts-invite-links` (16 Dec 2026): server deployed, client not yet merged, phone test (A8) still to do. B planned.
 
 Three pieces of work:
 
@@ -44,6 +44,15 @@ Decided with John on 15 Dec 2026:
 ierne-snooker has the same gaps, so this work can be copied there afterwards.
 
 ## A. Accounts
+
+**Built 16 Dec 2026** (A1–A7 and C5). Notes:
+
+- Migration `20261216003114_crossguns_invites_player.sql` applied; `crossguns-api` deployed with `previewInvite`, `changePassword`, invites tied to a player, and "nickname" in every error. Until the client is merged, the live Accounts page can't make invites (the server wants a player).
+- The picker for invites without a player stays as a fallback, though none exist (the only old invite is used).
+- Brief messages were hidden behind modal dialogs too (the code dialog's "Copied"). The shared `brief-message.js` now mounts inside the topmost modal `<dialog>`, like the confirm dialog (cursor-sites-shared branch `brief-message-in-modal`). Only CrossGuns has the new copy so far.
+- `code-dialog.js` is admin-only, so it isn't in the `sw.js` shell list; the cache is `crossguns-shell-v5`.
+- Messages say "tap Menu, then Connect", because Connect is inside the menu on phones.
+- Tested headless with a fake API: invite and reset links, the invite preview (named, old-style and bad codes), the "connected as" warnings, password mismatch, reset then connect, the account dialog, Change password (wrong and right), Switch account, and the code dialog. Also the real home page with a made-up invite link against the live server.
 
 ### A1. Server: invites tied to a player, and a preview
 

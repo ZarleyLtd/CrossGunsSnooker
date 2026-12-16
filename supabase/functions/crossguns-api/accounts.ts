@@ -92,7 +92,7 @@ function rateOk(key: string, max: number, windowMs: number) {
 
 function validateHandle(handle: string) {
   if (!HANDLE_RE.test(handle)) {
-    return "Handle must be 3 to 20 letters or digits, with no spaces.";
+    return "Nickname must be 3 to 20 letters or digits, with no spaces.";
   }
   return "";
 }
@@ -207,8 +207,8 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
   const inviteCode = normCode(data.inviteCode);
   const handle = normHandle(data.handle);
   const password = String(data.password ?? "");
-  const playerId = String(data.playerId ?? "").trim();
-  if (!inviteCode) throw new ApiError("Registration code is required");
+  const clientPlayerId = String(data.playerId ?? "").trim();
+  if (!inviteCode) throw new ApiError("Invite code is required");
   const handleErr = validateHandle(handle);
   if (handleErr) throw new ApiError(handleErr);
   if (!rateOk("register-h:" + handle, 8, 15 * 60 * 1000)) {
@@ -216,9 +216,6 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
   }
   const passErr = validatePassword(password);
   if (passErr) throw new ApiError(passErr);
-  if (!playerId || playerId.startsWith("wo:")) {
-    throw new ApiError("Choose one of the players already in the league.");
-  }
 
   const inviteHash = await sha256Hex(inviteCode);
   const passwordHash = hashPassword(password);
@@ -226,7 +223,7 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
   try {
     return await sql.begin(async (tx) => {
       const invites = await tx`
-        select id
+        select id, player_id
         from crossguns.invites
         where code_hash = ${inviteHash}
           and purpose = 'register'
@@ -235,12 +232,19 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
         for update
       `;
       const invite = invites[0];
-      if (!invite) throw new ApiError("Registration code is invalid, used, or expired", 403);
+      if (!invite) throw new ApiError("Invite code is invalid, used, or expired", 403);
+
+      // The invite names the player. Only invites made before Dec 2026 have none: then the
+      // client's choice is used.
+      const playerId = invite.player_id ? String(invite.player_id) : clientPlayerId;
+      if (!playerId || playerId.startsWith("wo:")) {
+        throw new ApiError("Choose one of the players already in the league.");
+      }
 
       const handles = await tx`
         select id from crossguns.accounts where handle = ${handle} limit 1
       `;
-      if (handles.length) throw new ApiError("That handle is already taken");
+      if (handles.length) throw new ApiError("That nickname is already taken");
 
       const players = await tx`
         select p.player_id, p.player_name,
@@ -254,7 +258,7 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
       const player = players[0];
       if (!player) throw new ApiError("Choose one of the players already in the league.");
       if (player.claimed === true || player.claimed === "t" || player.claimed === "true") {
-        throw new ApiError("That player already has an account.");
+        throw new ApiError("That player already has an account. Connect instead.");
       }
 
       const created = await tx`
@@ -270,7 +274,7 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
           and used_at is null
         returning id
       `;
-      if (!claimed.length) throw new ApiError("Registration code is invalid, used, or expired", 403);
+      if (!claimed.length) throw new ApiError("Invite code is invalid, used, or expired", 403);
 
       const sessionToken = await issueSession(tx, String(account.id));
       return {
@@ -287,7 +291,7 @@ export async function registerAccount(sql: Sql, req: Request, data: Record<strin
     });
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    if (isUniqueViolation(err)) throw new ApiError("That handle or player is already registered.");
+    if (isUniqueViolation(err)) throw new ApiError("That nickname or player is already registered.");
     throw err;
   }
 }
@@ -298,7 +302,7 @@ export async function connectAccount(sql: Sql, req: Request, data: Record<string
   }
   const handle = normHandle(data.handle);
   const password = String(data.password ?? "");
-  if (!handle || !password) throw new ApiError("Handle and password are required");
+  if (!handle || !password) throw new ApiError("Nickname and password are required");
   if (!rateOk("connect-h:" + handle, 8, 15 * 60 * 1000)) {
     throw new ApiError("Too many attempts. Try again later.", 429);
   }
@@ -311,7 +315,7 @@ export async function connectAccount(sql: Sql, req: Request, data: Record<string
   `;
   const account = rows[0];
   if (!account || !checkPassword(password, String(account.password_hash))) {
-    throw new ApiError("Handle or password is wrong", 403);
+    throw new ApiError("Nickname or password is wrong", 403);
   }
   if (account.disabled_at) throw new ApiError("This account has been disabled.", 403);
   const sessionToken = await issueSession(sql, String(account.id));
@@ -325,7 +329,7 @@ export async function resetAccountPassword(sql: Sql, req: Request, data: Record<
   const handle = normHandle(data.handle);
   const resetCode = normCode(data.resetCode);
   const newPassword = String(data.newPassword ?? "");
-  if (!handle || !resetCode) throw new ApiError("Handle and reset code are required");
+  if (!handle || !resetCode) throw new ApiError("Nickname and reset code are required");
   const passErr = validatePassword(newPassword);
   if (passErr) throw new ApiError(passErr);
   const accounts = await sql`
@@ -335,7 +339,7 @@ export async function resetAccountPassword(sql: Sql, req: Request, data: Record<
     limit 1
   `;
   const account = accounts[0];
-  if (!account) throw new ApiError("Handle or reset code is wrong", 403);
+  if (!account) throw new ApiError("Nickname or reset code is wrong", 403);
   if (account.disabled_at) throw new ApiError("This account has been disabled.", 403);
   const resetHash = await sha256Hex(resetCode);
   const passwordHash = hashPassword(newPassword);
@@ -351,7 +355,7 @@ export async function resetAccountPassword(sql: Sql, req: Request, data: Record<
       for update
     `;
     const invite = invites[0];
-    if (!invite) throw new ApiError("Handle or reset code is wrong", 403);
+    if (!invite) throw new ApiError("Nickname or reset code is wrong", 403);
     await tx`
       update crossguns.accounts
       set password_hash = ${passwordHash}, updated_at = now()
@@ -395,6 +399,23 @@ export async function whoAmIAccount(sql: Sql, token: unknown) {
   return publicAccount(row);
 }
 
+/** Who a player is, for invites: refuses walkovers, unknown players and players with an account. */
+async function invitablePlayer(sql: Sql, playerId: string) {
+  if (!playerId) throw new ApiError("Choose the player this invite is for");
+  if (playerId.startsWith("wo:")) throw new ApiError("Choose one of the players already in the league.");
+  const rows = await sql`
+    select p.player_id, p.player_name,
+           exists(select 1 from crossguns.accounts a where a.player_id = p.player_id) as claimed
+    from crossguns.players p
+    where p.player_id = ${playerId}
+    limit 1
+  `;
+  const player = rows[0];
+  if (!player) throw new ApiError("Player not found", 404);
+  if (flagBool(player.claimed)) throw new ApiError("That player already has an account.");
+  return { playerId: String(player.player_id), playerName: String(player.player_name ?? "") };
+}
+
 export async function issueInvite(sql: Sql, data: Record<string, unknown>) {
   const purpose = String(data.purpose ?? "register").trim();
   if (purpose !== "register" && purpose !== "reset") {
@@ -402,44 +423,153 @@ export async function issueInvite(sql: Sql, data: Record<string, unknown>) {
   }
   const label = String(data.label ?? "").trim().slice(0, 80) || null;
   const accountId = String(data.accountId ?? "").trim();
-  if (purpose === "reset") {
-    if (!accountId) throw new ApiError("Choose the account that needs a reset code");
-    const accounts = await sql`
-      select id from crossguns.accounts where id = ${accountId}::uuid limit 1
-    `;
-    if (!accounts.length) throw new ApiError("Account not found", 404);
-  }
   const code = randomCode(8);
   const codeHash = await sha256Hex(code);
   const expiresAt = new Date(
     Date.now() + (purpose === "reset" ? 24 : 30 * 24) * 60 * 60 * 1000,
   );
-  const rows = purpose === "reset"
-    ? await sql`
-        insert into crossguns.invites (purpose, code_hash, label, account_id, expires_at)
-        values (${purpose}, ${codeHash}, ${label}, ${accountId}::uuid, ${expiresAt})
-        returning purpose, label, expires_at
-      `
-    : await sql`
-        insert into crossguns.invites (purpose, code_hash, label, expires_at)
-        values (${purpose}, ${codeHash}, ${label}, ${expiresAt})
-        returning purpose, label, expires_at
-      `;
-  const row = rows[0]!;
+
+  if (purpose === "reset") {
+    if (!accountId) throw new ApiError("Choose the account that needs a reset code");
+    const accounts = await sql`
+      select id, handle from crossguns.accounts where id = ${accountId}::uuid limit 1
+    `;
+    if (!accounts.length) throw new ApiError("Account not found", 404);
+    const rows = await sql`
+      insert into crossguns.invites (purpose, code_hash, label, account_id, expires_at)
+      values ('reset', ${codeHash}, ${label}, ${accountId}::uuid, ${expiresAt})
+      returning purpose, label, expires_at
+    `;
+    return {
+      code,
+      purpose: rows[0]!.purpose,
+      label: rows[0]!.label,
+      handle: String(accounts[0]!.handle),
+      expiresAt: rows[0]!.expires_at,
+    };
+  }
+
+  // A registration invite names its player. Making a new one revokes that player's other unused
+  // invites, so only the newest link works.
+  const player = await invitablePlayer(sql, String(data.playerId ?? "").trim());
+  const rows = await sql.begin(async (tx: Sql) => {
+    await tx`
+      update crossguns.invites
+      set used_at = now()
+      where purpose = 'register'
+        and player_id = ${player.playerId}
+        and used_at is null
+    `;
+    return await tx`
+      insert into crossguns.invites (purpose, code_hash, label, player_id, expires_at)
+      values ('register', ${codeHash}, ${label}, ${player.playerId}, ${expiresAt})
+      returning purpose, label, expires_at
+    `;
+  });
   return {
     code,
-    purpose: row.purpose,
-    label: row.label,
-    expiresAt: row.expires_at,
+    purpose: rows[0]!.purpose,
+    label: rows[0]!.label,
+    playerId: player.playerId,
+    playerName: player.playerName,
+    expiresAt: rows[0]!.expires_at,
   };
+}
+
+/**
+ * What an invite code is for, without signing in (the invite link and the Register form call it).
+ * Rate-limited per IP.
+ */
+export async function previewInvite(sql: Sql, req: Request, data: Record<string, unknown>) {
+  if (!rateOk("preview:" + clientIp(req), 20, 15 * 60 * 1000)) {
+    throw new ApiError("Too many attempts. Try again later.", 429);
+  }
+  const inviteCode = normCode(data.inviteCode);
+  if (!inviteCode) throw new ApiError("Invite code is required");
+  const codeHash = await sha256Hex(inviteCode);
+  const rows = await sql`
+    select i.player_id, i.expires_at, p.player_name,
+           exists(select 1 from crossguns.accounts a where a.player_id = i.player_id) as claimed
+    from crossguns.invites i
+    left join crossguns.players p on p.player_id = i.player_id
+    where i.code_hash = ${codeHash}
+      and i.purpose = 'register'
+      and i.used_at is null
+      and i.expires_at > now()
+    limit 1
+  `;
+  const invite = rows[0];
+  if (!invite) throw new ApiError("Invite code is invalid, used, or expired", 403);
+  if (invite.player_id && flagBool(invite.claimed)) {
+    throw new ApiError("That player already has an account. Connect instead.");
+  }
+  return {
+    invite: {
+      purpose: "register",
+      playerId: invite.player_id ? String(invite.player_id) : "",
+      playerName: invite.player_name ? String(invite.player_name) : "",
+      expiresAt: invite.expires_at,
+    },
+  };
+}
+
+/**
+ * Change the password while signed in: needs the current one. Ends the account's other sessions
+ * and keeps this one.
+ */
+export async function changePassword(
+  sql: Sql,
+  req: Request,
+  token: unknown,
+  data: Record<string, unknown>,
+) {
+  const raw = typeof token === "string" ? token.trim() : "";
+  const session = raw ? await findSession(sql, raw) : null;
+  if (!session || session.disabled_at) throw new ApiError("Session expired. Connect again.", 401);
+  const accountId = String(session.account_id);
+  if (
+    !rateOk("chpw:" + clientIp(req), 10, 15 * 60 * 1000) ||
+    !rateOk("chpw-a:" + accountId, 8, 15 * 60 * 1000)
+  ) {
+    throw new ApiError("Too many attempts. Try again later.", 429);
+  }
+  const currentPassword = String(data.currentPassword ?? "");
+  const newPassword = String(data.newPassword ?? "");
+  if (!currentPassword) throw new ApiError("Current password is required");
+  const passErr = validatePassword(newPassword);
+  if (passErr) throw new ApiError(passErr);
+  const rows = await sql`
+    select password_hash from crossguns.accounts where id = ${accountId}::uuid limit 1
+  `;
+  if (!rows[0] || !checkPassword(currentPassword, String(rows[0].password_hash))) {
+    throw new ApiError("Current password is wrong", 403);
+  }
+  const passwordHash = hashPassword(newPassword);
+  await sql.begin(async (tx: Sql) => {
+    await tx`
+      update crossguns.accounts
+      set password_hash = ${passwordHash}, updated_at = now()
+      where id = ${accountId}::uuid
+    `;
+    await tx`
+      update crossguns.sessions
+      set revoked_at = now()
+      where account_id = ${accountId}::uuid
+        and id <> ${String(session.session_id)}::uuid
+        and revoked_at is null
+    `;
+  });
+  return { ok: true };
 }
 
 export async function listInvites(sql: Sql) {
   const rows = await sql`
-    select i.id, i.purpose, i.label, i.expires_at, i.created_at, a.handle, p.player_name
+    select i.id, i.purpose, i.label, i.expires_at, i.created_at, a.handle,
+           coalesce(ip.player_name, p.player_name) as player_name
     from crossguns.invites i
     left join crossguns.accounts a on a.id = i.account_id
     left join crossguns.players p on p.player_id = a.player_id
+    left join crossguns.players ip on ip.player_id = i.player_id
     where i.used_at is null
       and i.expires_at > now()
     order by i.created_at desc
