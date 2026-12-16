@@ -61,6 +61,11 @@ var AdminAccountsPage = (function () {
           me.disableOpen();
         });
       }
+      if (this.el.deleteBtn) {
+        this.el.deleteBtn.addEventListener('click', function () {
+          me.deleteOpen();
+        });
+      }
       this.syncGate();
     },
 
@@ -82,6 +87,7 @@ var AdminAccountsPage = (function () {
         toggleApprover: document.getElementById('adminAcToggleApprover'),
         resetBtn: document.getElementById('adminAcReset'),
         disableBtn: document.getElementById('adminAcDisable'),
+        deleteBtn: document.getElementById('adminAcDelete'),
       };
     },
 
@@ -280,7 +286,8 @@ var AdminAccountsPage = (function () {
       if (this.el.accountMeta) this.el.accountMeta.textContent = bits.join(' · ');
       if (this.el.accountHint) {
         this.el.accountHint.textContent = account.disabled
-          ? 'This account is disabled. They are signed out and cannot connect.'
+          ? 'This account is disabled. They are signed out and cannot connect. Delete it to make ' +
+            (account.playerName ? account.playerName : 'its player') + ' free for a new invite; their results and breaks stay as they are.'
           : 'Admin accounts can manage the league while they are signed in. Approver accounts can enter, edit, and approve scores for any match. Those scores are approved immediately. They cannot use the other admin tools. A reset code is used once and lasts 24 hours; you send them a link that fills it in.';
       }
       if (this.el.toggleAdmin) {
@@ -293,6 +300,7 @@ var AdminAccountsPage = (function () {
       }
       if (this.el.resetBtn) this.el.resetBtn.hidden = !!account.disabled;
       if (this.el.disableBtn) this.el.disableBtn.hidden = !!account.disabled;
+      if (this.el.deleteBtn) this.el.deleteBtn.hidden = !account.disabled;
       if (!keepCode) this.dialogMsg('', false);
     },
 
@@ -434,13 +442,41 @@ var AdminAccountsPage = (function () {
           if (!ok) return;
           me.dialogMsg('Disabling…', false);
           return ApiClient.post('disableAccount', { accountId: account.id }).then(function () {
-            me.flash('Account disabled.', false);
             me.closeAccount();
-            me.load();
+            // After the reload, which clears the message line.
+            return me.load().then(function () { me.flash('Account disabled.', false); });
           });
         })
         .catch(function (err) {
           me.dialogMsg(err.message || 'Could not disable account', true);
+        });
+    },
+
+    /** Disabled accounts only: frees the player for a new invite. Results and other player records stay. */
+    deleteOpen: function () {
+      var me = this;
+      var account = this.accountById(this.openAccountId);
+      if (!account || !account.disabled) return;
+      ConfirmDialog.show({
+        title: 'Delete ' + account.handle + '?',
+        message: 'The account is deleted for good. ' +
+          (account.playerName ? account.playerName : 'Its player') +
+          ' can then be invited again. Their results, breaks and handicaps are not changed.',
+        confirmLabel: 'Delete',
+        danger: true,
+      })
+        .then(function (ok) {
+          if (!ok) return;
+          me.dialogMsg('Deleting…', false);
+          return ApiClient.post('deleteAccount', { accountId: account.id }).then(function () {
+            me.closeAccount();
+            return me.load().then(function () {
+              me.flash('Account deleted.' + (account.playerName ? ' ' + account.playerName + ' can be invited again.' : ''), false);
+            });
+          });
+        })
+        .catch(function (err) {
+          me.dialogMsg(err.message || 'Could not delete account', true);
         });
     },
 

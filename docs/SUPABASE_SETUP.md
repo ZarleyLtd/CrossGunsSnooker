@@ -179,6 +179,7 @@ SHA-256 hashes, passwords with bcrypt. Code is in
 | `issueInvite`    | admin | `{ purpose: "register", playerId }` (revokes that player's other unused invites; 30 days) or `{ purpose: "reset", accountId }` (24 hours) -> `code` (shown once), `expiresAt` |
 | `listInvites`, `revokeInvite` | admin | unused invites and reset codes; `inviteId` |
 | `listAccounts`, `disableAccount`, `setAccountAdmin`, `setAccountApprover` | admin | `accountId`, `isAdmin`, `isApprover` |
+| `deleteAccount` | admin | `accountId`; a **disabled** account only. Deletes the account with its sessions and invite/reset rows, so its player can be invited again. Players, fixtures, results, breaks and handicaps don't refer to accounts and are unchanged; its feedback reports keep the nickname |
 
 Links made on the Accounts page: `index.html?invite=<code>` opens Register,
 `index.html?reset=<code>&handle=<nickname>` opens Reset password; both are

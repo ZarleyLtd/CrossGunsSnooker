@@ -780,6 +780,10 @@ window.CrossGunsHelpCatalog = {
       title: 'Disable account',
       body: 'Stops this account from connecting and signs it out on every device.'
     },
+    'accounts.delete': {
+      title: 'Delete account',
+      body: 'Shown once an account is disabled. Deletes the account for good, so its player can be invited again, for example after a test or a mistake. The player and their results, breaks and handicaps are not changed.'
+    },
     'chrome.feedback': {
       title: 'Report a bug or idea',
       body: 'Tells the site\'s maker about a problem or an idea. It notes the page you are on, takes a picture of the screen, and opens a short form for you to describe it. Shown only to admin accounts for now.'

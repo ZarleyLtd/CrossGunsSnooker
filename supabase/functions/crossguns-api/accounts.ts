@@ -644,6 +644,24 @@ export async function disableAccount(sql: Sql, data: Record<string, unknown>) {
   return { ok: true };
 }
 
+/**
+ * Deletes a disabled account, so its player can be invited again. Only the account goes, with its
+ * sessions and its invite and reset-code rows (foreign keys cascade); its feedback reports keep the
+ * nickname and lose the link. Players, fixtures, results, breaks and handicaps don't refer to
+ * accounts and are not touched.
+ */
+export async function deleteAccount(sql: Sql, data: Record<string, unknown>) {
+  const accountId = String(data.accountId ?? "").trim();
+  if (!accountId) throw new ApiError("accountId required");
+  const rows = await sql`
+    select id, disabled_at from crossguns.accounts where id = ${accountId}::uuid limit 1
+  `;
+  if (!rows.length) throw new ApiError("Account not found", 404);
+  if (!rows[0].disabled_at) throw new ApiError("Disable the account before deleting it.", 409);
+  await sql`delete from crossguns.accounts where id = ${accountId}::uuid and disabled_at is not null`;
+  return { ok: true };
+}
+
 export async function setAccountAdmin(sql: Sql, data: Record<string, unknown>) {
   const accountId = String(data.accountId ?? "").trim();
   if (!accountId) throw new ApiError("accountId required");
