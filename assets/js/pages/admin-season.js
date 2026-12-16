@@ -404,24 +404,30 @@ var AdminSeasonPage = (function () {
     removeGroup: function () {
       if (!this.editingGroup) return;
       var me = this;
-      if (!window.confirm('Remove group "' + this.editingGroup.name + '" from this season?')) return;
-      if (me.el.groupDelete) me.el.groupDelete.disabled = true;
-      ApiClient.post('upsertSeasonGroup', {
-        seasonId: me.seasonId,
-        leagueId: me.editingGroup.leagueId,
-        remove: true,
-      })
-        .then(function () {
-          me.flash('Group removed.', false);
-          me.closeModal(me.el.groupModal);
-          return me.loadAll();
+      ConfirmDialog.show({
+        title: 'Remove group "' + this.editingGroup.name + '" from this season?',
+        confirmLabel: 'Remove',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        if (me.el.groupDelete) me.el.groupDelete.disabled = true;
+        ApiClient.post('upsertSeasonGroup', {
+          seasonId: me.seasonId,
+          leagueId: me.editingGroup.leagueId,
+          remove: true,
         })
-        .catch(function (err) {
-          me.flash(err.message || String(err), true);
-        })
-        .finally(function () {
-          if (me.el.groupDelete) me.el.groupDelete.disabled = false;
-        });
+          .then(function () {
+            me.flash('Group removed.', false);
+            me.closeModal(me.el.groupModal);
+            return me.loadAll();
+          })
+          .catch(function (err) {
+            me.flash(err.message || String(err), true);
+          })
+          .finally(function () {
+            if (me.el.groupDelete) me.el.groupDelete.disabled = false;
+          });
+      });
     },
 
     saveKnockoutPlayers: function () {

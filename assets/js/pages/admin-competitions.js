@@ -375,47 +375,45 @@ var AdminCompetitionsPage = (function () {
       });
       if (!child || !parentCompIdOf(child)) return;
       var label = child.name || id;
-      if (
-        !window.confirm(
-          'Unlink "' +
-            label +
-            '" from its league comp? It will become a standalone knockout comp.'
-        )
-      ) {
-        return;
-      }
-      if (me.el.unlinkKnockout) me.el.unlinkKnockout.disabled = true;
-      ApiClient.post('upsertSeason', {
-        seasonId: id,
-        name: child.name || id,
-        competitionType: 'knockout',
-        parentSeasonId: '',
-        isCurrent: !!child.isCurrent,
-      })
-        .then(function () {
-          me.flash('Knockout comp unlinked.', false);
-          return me.loadCompetitions();
+      ConfirmDialog.show({
+        title: 'Unlink "' + label + '" from its league comp?',
+        message: 'It will become a standalone knockout comp.',
+        confirmLabel: 'Unlink',
+      }).then(function (ok) {
+        if (!ok) return;
+        if (me.el.unlinkKnockout) me.el.unlinkKnockout.disabled = true;
+        ApiClient.post('upsertSeason', {
+          seasonId: id,
+          name: child.name || id,
+          competitionType: 'knockout',
+          parentSeasonId: '',
+          isCurrent: !!child.isCurrent,
         })
-        .then(function () {
-          if (me.activeCompId && me.isLeagueType()) {
-            me.renderKnockoutStages();
-            return;
-          }
-          var updated = me.competitions.find(function (c) {
-            return compIdOf(c) === id;
+          .then(function () {
+            me.flash('Knockout comp unlinked.', false);
+            return me.loadCompetitions();
+          })
+          .then(function () {
+            if (me.activeCompId && me.isLeagueType()) {
+              me.renderKnockoutStages();
+              return;
+            }
+            var updated = me.competitions.find(function (c) {
+              return compIdOf(c) === id;
+            });
+            if (updated) {
+              me.editing = updated;
+              me.updateKnockoutLinkUi();
+              me.updateCompTypeField();
+            }
+          })
+          .catch(function (err) {
+            me.flash(err.message || String(err), true);
+          })
+          .finally(function () {
+            if (me.el.unlinkKnockout) me.el.unlinkKnockout.disabled = false;
           });
-          if (updated) {
-            me.editing = updated;
-            me.updateKnockoutLinkUi();
-            me.updateCompTypeField();
-          }
-        })
-        .catch(function (err) {
-          me.flash(err.message || String(err), true);
-        })
-        .finally(function () {
-          if (me.el.unlinkKnockout) me.el.unlinkKnockout.disabled = false;
-        });
+      });
     },
 
     showKoLinkPanel: function (panel) {
@@ -1128,26 +1126,27 @@ var AdminCompetitionsPage = (function () {
       if (!this.activeCompId) return;
       var me = this;
       var label = (me.el.cName && me.el.cName.value.trim()) || this.activeCompId;
-      if (
-        !window.confirm(
-          'Delete comp "' + label + '"? Only allowed when no players or fixtures are linked.'
-        )
-      ) {
-        return;
-      }
-      if (me.el.cDelete) me.el.cDelete.disabled = true;
-      ApiClient.post('deleteSeason', { seasonId: me.activeCompId })
-        .then(function () {
-          me.closeCompModal();
-          me.flash('Comp deleted.', false);
-          return me.loadCompetitions();
-        })
-        .catch(function (err) {
-          me.flash(err.message || String(err), true);
-        })
-        .finally(function () {
-          if (me.el.cDelete) me.el.cDelete.disabled = false;
-        });
+      ConfirmDialog.show({
+        title: 'Delete comp "' + label + '"?',
+        message: 'Only allowed when no players or fixtures are linked.',
+        confirmLabel: 'Delete',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        if (me.el.cDelete) me.el.cDelete.disabled = true;
+        ApiClient.post('deleteSeason', { seasonId: me.activeCompId })
+          .then(function () {
+            me.closeCompModal();
+            me.flash('Comp deleted.', false);
+            return me.loadCompetitions();
+          })
+          .catch(function (err) {
+            me.flash(err.message || String(err), true);
+          })
+          .finally(function () {
+            if (me.el.cDelete) me.el.cDelete.disabled = false;
+          });
+      });
     },
 
     openCreateGroup: function () {
@@ -1224,24 +1223,30 @@ var AdminCompetitionsPage = (function () {
     removeGroup: function () {
       if (!this.editingGroup || !this.activeCompId) return;
       var me = this;
-      if (!window.confirm('Remove group "' + this.editingGroup.name + '" from this comp?')) return;
-      if (me.el.groupDelete) me.el.groupDelete.disabled = true;
-      ApiClient.post('upsertSeasonGroup', {
-        seasonId: me.activeCompId,
-        leagueId: me.groupIdOf(me.editingGroup),
-        remove: true,
-      })
-        .then(function () {
-          me.closeGroupModal();
-          me.flash('Group removed.', false);
-          return me.loadCompDetail(me.activeCompId);
+      ConfirmDialog.show({
+        title: 'Remove group "' + this.editingGroup.name + '" from this comp?',
+        confirmLabel: 'Remove',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        if (me.el.groupDelete) me.el.groupDelete.disabled = true;
+        ApiClient.post('upsertSeasonGroup', {
+          seasonId: me.activeCompId,
+          leagueId: me.groupIdOf(me.editingGroup),
+          remove: true,
         })
-        .catch(function (err) {
-          me.flash(err.message || String(err), true);
-        })
-        .finally(function () {
-          if (me.el.groupDelete) me.el.groupDelete.disabled = false;
-        });
+          .then(function () {
+            me.closeGroupModal();
+            me.flash('Group removed.', false);
+            return me.loadCompDetail(me.activeCompId);
+          })
+          .catch(function (err) {
+            me.flash(err.message || String(err), true);
+          })
+          .finally(function () {
+            if (me.el.groupDelete) me.el.groupDelete.disabled = false;
+          });
+      });
     },
 
     bind: function () {

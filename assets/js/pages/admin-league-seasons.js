@@ -680,26 +680,27 @@ var AdminLeagueSeasonsPage = (function () {
       if (!this.activeSeasonId) return;
       var me = this;
       var label = (me.el.sName && me.el.sName.value.trim()) || this.activeSeasonId;
-      if (
-        !window.confirm(
-          'Delete season "' + label + '"? Only allowed when no players or fixtures are linked.'
-        )
-      ) {
-        return;
-      }
-      if (me.el.sDelete) me.el.sDelete.disabled = true;
-      ApiClient.post('deleteSeason', { seasonId: me.activeSeasonId })
-        .then(function () {
-          me.closeSeasonModal();
-          me.flash('Season deleted.', false);
-          return me.loadSeasons();
-        })
-        .catch(function (err) {
-          me.flash(err.message || String(err), true);
-        })
-        .finally(function () {
-          if (me.el.sDelete) me.el.sDelete.disabled = false;
-        });
+      ConfirmDialog.show({
+        title: 'Delete season "' + label + '"?',
+        message: 'Only allowed when no players or fixtures are linked.',
+        confirmLabel: 'Delete',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        if (me.el.sDelete) me.el.sDelete.disabled = true;
+        ApiClient.post('deleteSeason', { seasonId: me.activeSeasonId })
+          .then(function () {
+            me.closeSeasonModal();
+            me.flash('Season deleted.', false);
+            return me.loadSeasons();
+          })
+          .catch(function (err) {
+            me.flash(err.message || String(err), true);
+          })
+          .finally(function () {
+            if (me.el.sDelete) me.el.sDelete.disabled = false;
+          });
+      });
     },
 
     openCreateGroup: function () {
@@ -776,24 +777,30 @@ var AdminLeagueSeasonsPage = (function () {
     removeGroup: function () {
       if (!this.editingGroup || !this.activeSeasonId) return;
       var me = this;
-      if (!window.confirm('Remove group "' + this.editingGroup.name + '" from this season?')) return;
-      if (me.el.groupDelete) me.el.groupDelete.disabled = true;
-      ApiClient.post('upsertSeasonGroup', {
-        seasonId: me.activeSeasonId,
-        leagueId: me.editingGroup.leagueId,
-        remove: true,
-      })
-        .then(function () {
-          me.closeGroupModal();
-          me.flash('Group removed.', false);
-          return me.loadSeasonDetail(me.activeSeasonId);
+      ConfirmDialog.show({
+        title: 'Remove group "' + this.editingGroup.name + '" from this season?',
+        confirmLabel: 'Remove',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        if (me.el.groupDelete) me.el.groupDelete.disabled = true;
+        ApiClient.post('upsertSeasonGroup', {
+          seasonId: me.activeSeasonId,
+          leagueId: me.editingGroup.leagueId,
+          remove: true,
         })
-        .catch(function (err) {
-          me.flash(err.message || String(err), true);
-        })
-        .finally(function () {
-          if (me.el.groupDelete) me.el.groupDelete.disabled = false;
-        });
+          .then(function () {
+            me.closeGroupModal();
+            me.flash('Group removed.', false);
+            return me.loadSeasonDetail(me.activeSeasonId);
+          })
+          .catch(function (err) {
+            me.flash(err.message || String(err), true);
+          })
+          .finally(function () {
+            if (me.el.groupDelete) me.el.groupDelete.disabled = false;
+          });
+      });
     },
 
     bind: function () {

@@ -351,15 +351,22 @@ var AdminPlayerPage = (function () {
 
     deletePlayer: function () {
       if (this.isCreateMode()) return;
-      if (!window.confirm('Delete player ' + this.playerId + '? Fails if still on fixtures/breaks.')) return;
       var me = this;
-      ApiClient.post('deletePlayer', { playerId: this.playerId })
-        .then(function () {
-          window.location.href = 'admin-players.html';
-        })
-        .catch(function (err) {
-          me.flash(err.message || String(err), true);
-        });
+      ConfirmDialog.show({
+        title: 'Delete player ' + me.playerId + '?',
+        message: 'This fails if they are still on fixtures or breaks.',
+        confirmLabel: 'Delete',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        ApiClient.post('deletePlayer', { playerId: me.playerId })
+          .then(function () {
+            window.location.href = 'admin-players.html';
+          })
+          .catch(function (err) {
+            me.flash(err.message || String(err), true);
+          });
+      });
     },
 
     saveHc: function (e) {
@@ -396,17 +403,24 @@ var AdminPlayerPage = (function () {
     },
 
     deleteHcRow: function (h) {
-      if (!window.confirm('Delete this handicap row?')) return;
       var me = this;
-      ApiClient.post('deleteHandicap', { handicapId: h.handicapId })
-        .then(function () {
-          me.flash('Handicap deleted.', false);
-          me.hideHcForm();
-          return me.loadAll();
-        })
-        .catch(function (err) {
-          me.flash(err.message || String(err), true);
-        });
+      ConfirmDialog.show({
+        title: 'Delete this handicap row?',
+        message: 'This cannot be undone.',
+        confirmLabel: 'Delete',
+        danger: true,
+      }).then(function (ok) {
+        if (!ok) return;
+        ApiClient.post('deleteHandicap', { handicapId: h.handicapId })
+          .then(function () {
+            me.flash('Handicap deleted.', false);
+            me.hideHcForm();
+            return me.loadAll();
+          })
+          .catch(function (err) {
+            me.flash(err.message || String(err), true);
+          });
+      });
     },
 
     bind: function () {
