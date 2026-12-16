@@ -184,6 +184,24 @@ Links made on the Accounts page: `index.html?invite=<code>` opens Register,
 `index.html?reset=<code>&handle=<nickname>` opens Reset password; both are
 removed from the address on load (`player-session.js`).
 
+### POST actions (feedback reports)
+
+Bug and idea reports from the report button (spec:
+`cursor-sites-shared/feedback/FEEDBACK_REPORT.md`). Table
+`crossguns.feedback_reports`, pictures in the private bucket
+`crossguns-feedback` (signed URLs). Code is in
+`supabase/functions/crossguns-api/feedback.ts`. All need a `sessionToken`; the
+Admin Mode PIN is not an account and can't report.
+
+| Action              | Who | `data` fields (summary) |
+| ------------------- | --- | ----------------------- |
+| `submitFeedback`    | admin account (30 an hour) | `kind` (`bug`/`idea`), `description`, `page`, `url`, `appVersion`, `context`, `pageText`, `images[]` (`base64`, `mimeType`; 3 at most, 1 MB each) -> `id` |
+| `listFeedback`      | session | `status`, `before`, `limit`, `mine` -> `reports`, `counts`, `nextBefore`, `canReport`, `canReview` (own reports; an admin account sees all) |
+| `getFeedback`       | reporter or admin account | `id` -> `report` with `context`, `pageText` and signed `images` |
+| `setFeedbackStatus` | admin account | `id`, `status`, `reviewNote`, `planRef`, `duplicateOf` |
+| `editFeedback`      | reporter while New, or admin account | `id`, `kind`, `description`, `images[]` (`index`, replaces), `addImages[]` |
+| `deleteFeedback`    | reporter while New, or admin account | `id`; deletes the pictures too |
+
 ## Setup from scratch
 
 If you ever need to recreate this from a fresh Supabase project:

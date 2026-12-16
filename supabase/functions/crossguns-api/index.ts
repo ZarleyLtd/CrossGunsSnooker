@@ -38,6 +38,9 @@
 // revokeInvite, listAccounts, disableAccount, setAccountAdmin, setAccountApprover.
 // People see "nickname"; the API field stays `handle`.
 //
+// Feedback reports (feedback.ts; sessionToken, admin accounts only for now):
+//   submitFeedback, listFeedback, getFeedback, setFeedbackStatus, editFeedback, deleteFeedback
+//
 // Standings ordering = the full CrossGuns tiebreak chain:
 //   1. points desc
 //   2. frame_diff desc
@@ -68,6 +71,7 @@ import {
   whoAmIAccount,
   withinResultWindow,
 } from "./accounts.ts";
+import { dispatchFeedback, FEEDBACK_ACTIONS } from "./feedback.ts";
 
 /** Private Storage bucket for result-slip photos (signed URLs only). */
 const RESULT_SLIP_BUCKET = "crossguns-result-slips";
@@ -2420,6 +2424,16 @@ async function dispatchAdminAccount(envelope: PostEnvelope): Promise<Response> {
 async function dispatchPost(envelope: PostEnvelope, req: Request): Promise<Response> {
   if (PUBLIC_POST_ACTIONS.has(envelope.action)) {
     return dispatchAccount(envelope, req);
+  }
+  if (FEEDBACK_ACTIONS.has(envelope.action)) {
+    try {
+      return jsonResponse(
+        await dispatchFeedback(db(), storageClient(), envelope.action, envelope.sessionToken, envelope.data),
+      );
+    } catch (err) {
+      if (err instanceof ApiError) return errorResponse(err.message, err.status);
+      throw err;
+    }
   }
   if (PLAYER_RESULT_ACTIONS.has(envelope.action)) {
     switch (envelope.action) {

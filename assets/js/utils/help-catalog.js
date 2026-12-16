@@ -68,6 +68,10 @@ window.CrossGunsHelpCatalog = {
     'admin-accounts': {
       title: 'Accounts',
       body: 'Make an invite for a player, send it as a link, revoke unused invites and reset codes, and manage who is an admin or an approver. Unlock Admin Mode from the menu first.'
+    },
+    feedback: {
+      title: 'Reports',
+      body: 'Bugs and ideas sent with the report button. You see your own and what has happened to them. An admin account sees every report, reads what was captured with it, and sets its status. Connect from the menu first.'
     }
   },
 
@@ -775,6 +779,122 @@ window.CrossGunsHelpCatalog = {
     'accounts.disable': {
       title: 'Disable account',
       body: 'Stops this account from connecting and signs it out on every device.'
+    },
+    'chrome.feedback': {
+      title: 'Report a bug or idea',
+      body: 'Tells the site\'s maker about a problem or an idea. It notes the page you are on, takes a picture of the screen, and opens a short form for you to describe it. Shown only to admin accounts for now.'
+    },
+    'chrome.navReports': {
+      title: 'Reports',
+      body: 'Bugs and ideas sent with the report button, and their status. Shown only to admin accounts.'
+    },
+    'feedback.kind': {
+      title: 'Bug or idea',
+      body: 'Bug: something doesn\'t work as it should. Idea: something new or better you would like.'
+    },
+    'feedback.description': {
+      title: 'Description',
+      body: 'In your own words. For a bug, what you did, what happened, and what you expected. For an idea, what you would like and why.'
+    },
+    'feedback.screenshot': {
+      title: 'Screenshot',
+      body: 'A picture of the screen as it was when you tapped the report button. Tap it to see it larger. Untick to leave it out.'
+    },
+    'feedback.attach': {
+      title: 'Attach a picture',
+      body: 'Adds your own pictures, such as a screenshot taken with your phone. Up to three pictures in all. Each is shrunk to about 100 KB.'
+    },
+    'feedback.includeText': {
+      title: 'Text on the page',
+      body: 'Sends the text that was on the page and in any open dialog, so the report shows exactly what you saw.'
+    },
+    'feedback.includeFields': {
+      title: 'What\'s filled in',
+      body: 'Sends what was typed or chosen in the open dialog and the page\'s boxes and lists. Passwords are never sent.'
+    },
+    'feedback.details': {
+      title: 'Details sent with it',
+      body: 'What else goes with every report: the page, its address (with any codes removed), the open dialog, the site version, and the device.'
+    },
+    'feedback.send': {
+      title: 'Send report',
+      body: 'Sends the report. It is kept with the site, and you hear back through its status on the Reports page.'
+    },
+    'feedback.yourReports': {
+      title: 'Your reports',
+      body: 'Opens the Reports page: what you have sent and what has happened to each report.'
+    },
+    'feedback.statusFilter': {
+      title: 'Status',
+      body: 'Shows reports with one status, or all of them. The number is how many have that status.'
+    },
+    'feedback.list': {
+      title: 'Reports',
+      body: 'Newest first: the first line of the description, Bug or Idea, where it was sent from, any reply, and its status. Tap one to open it.'
+    },
+    'feedback.more': {
+      title: 'Show older reports',
+      body: 'Loads the next, older reports.'
+    },
+    'feedback.open': {
+      title: 'Report',
+      body: 'Opens the whole report: the description, the pictures, the page it was sent from, and what was captured with it.'
+    },
+    'feedback.dialog': {
+      title: 'Report',
+      body: 'One report in full. An admin account can set its status and reply here.'
+    },
+    'feedback.images': {
+      title: 'Pictures',
+      body: 'The screenshot and any attached pictures. Tap one to open it full size.'
+    },
+    'feedback.openPage': {
+      title: 'Open this page',
+      body: 'Goes to the page the report was sent from, with the same address.'
+    },
+    'feedback.captured': {
+      title: 'What was captured',
+      body: 'Everything sent with the report: the device and screen, open dialogs, what was filled in, and the text on the page.'
+    },
+    'feedback.review': {
+      title: 'Review',
+      body: 'For admin accounts: set where the report stands and leave a reply the reporter can read.'
+    },
+    'feedback.status': {
+      title: 'Status',
+      body: 'New: not looked at yet. Planned: in a work plan. Done: fixed or built. Declined: not going to be done. Duplicate: the same as another report.'
+    },
+    'feedback.reviewNote': {
+      title: 'Reply to the reporter',
+      body: 'A short reply the reporter sees on their Reports page, such as what will change or why it won\'t be done. The review usually writes it. Change it if you want different wording.'
+    },
+    'feedback.planRef': {
+      title: 'Plan item or fix',
+      body: 'Where the work for this report is: the plan file and item while it is planned, then the commit that fixed it. The review fills it in, so there is nothing to type here.'
+    },
+    'feedback.duplicateOf': {
+      title: 'Duplicate of',
+      body: 'The ID of the report this one repeats. Needed when the status is Duplicate.'
+    },
+    'feedback.save': {
+      title: 'Save',
+      body: 'Saves your changes to the report (kind, description, pictures) and, for an admin, the status and the reply. The reporter sees them on their Reports page.'
+    },
+    'feedback.edit': {
+      title: 'Bug or Idea, and the description',
+      body: 'Correct the description or switch the report between Bug and Idea, then tap Save. You can change your own report while it is still New; an admin can change any report.'
+    },
+    'feedback.markSent': {
+      title: 'Yellow and red pens',
+      body: 'Tap a pen to draw on this picture in that colour and show what the report is about. The marks go into the stored picture when you tap Save; Cancel leaves it as it was.'
+    },
+    'feedback.mark': {
+      title: 'Draw on the picture',
+      body: 'Tap a picture to draw on it: circle or underline what you mean, so it is clear which part of the screen the report is about. Undo takes back the last line, Clear all of them, Done keeps them.'
+    },
+    'feedback.delete': {
+      title: 'Delete this report',
+      body: 'Deletes the report and its pictures. An admin account can delete any report. A reporter can delete their own while it is still New.'
     }
   }
 };

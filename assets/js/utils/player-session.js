@@ -89,6 +89,10 @@ var PlayerSession = {
     document.querySelectorAll('.nav-account-signed-in').forEach(function (el) {
       el.hidden = !account;
     });
+    // Admin accounts only (not the Admin Mode PIN): the Reports page link.
+    document.querySelectorAll('.nav-account-admin-only').forEach(function (el) {
+      el.hidden = !(account && account.isAdmin);
+    });
     var label = '';
     if (account) {
       label = account.handle;

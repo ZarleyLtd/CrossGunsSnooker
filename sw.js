@@ -1,4 +1,4 @@
-var CACHE = 'crossguns-shell-v6';
+var CACHE = 'crossguns-shell-v7';
 var SHELL = [
   './',
   './index.html',
@@ -8,10 +8,13 @@ var SHELL = [
   './handicaps.html',
   './top-breaks.html',
   './rules.html',
+  './feedback.html',
   './manifest.json',
   './assets/css/style.css',
   './assets/css/brief-message.css',
   './assets/css/confirm-dialog.css',
+  './assets/css/feedback-report.css',
+  './assets/css/feedback.css',
   './assets/css/contextual-help.css',
   './assets/css/home-carousel.css',
   './assets/icons/icon.svg',
@@ -19,6 +22,7 @@ var SHELL = [
   './assets/icons/icon-512.png',
   './assets/js/scripts.min.js',
   './assets/js/config/app-config.js',
+  './assets/js/config/feedback-config.js',
   './assets/js/utils/api-client.js',
   './assets/js/utils/current-competition.js',
   './assets/js/utils/nav-competition.js',
@@ -41,12 +45,14 @@ var SHELL = [
   './assets/js/components/contextual-help.js',
   './assets/js/components/result-slip-upload.js',
   './assets/js/components/league-standings.js',
+  './assets/js/components/feedback-report.js',
   './assets/js/pages/index.js',
   './assets/js/pages/fixtures.js',
   './assets/js/pages/results.js',
   './assets/js/pages/leagues.js',
   './assets/js/pages/handicaps.js',
   './assets/js/pages/top-breaks.js',
+  './assets/js/pages/feedback.js',
   './assets/js/main.js'
 ];
 

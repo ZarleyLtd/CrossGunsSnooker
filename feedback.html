@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en-gb">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#D73A42" />
+    <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+
+    <title>Reports - CrossGuns Snooker League</title>
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/admin-panel.css" />
+    <link rel="stylesheet" href="assets/css/brief-message.css" />
+    <link rel="stylesheet" href="assets/css/feedback-report.css" />
+    <link rel="stylesheet" href="assets/css/feedback.css" />
+    <noscript
+      ><style>
+        img[loading] {
+          opacity: 1;
+        }
+      </style></noscript
+    >
+    <script src="assets/js/config/app-config.js"></script>
+    <script src="assets/js/utils/api-client.js"></script>
+    <script src="assets/js/utils/admin-mode.js"></script>
+    <script src="assets/js/utils/player-session.js"></script>
+    <script src="assets/js/utils/confirm-dialog.js"></script>
+    <script src="assets/js/utils/formatters.js"></script>
+    <script src="assets/js/utils/image-loader.js"></script>
+    <script src="assets/js/utils/brief-message.js"></script>
+    <script defer src="assets/js/pages/feedback.js"></script>
+    <script src="assets/js/utils/help-catalog.js"></script>
+    <script src="assets/js/components/contextual-help.js"></script>
+    <script defer src="assets/js/main.js"></script>
+  </head>
+  <body class="page-template" data-page="feedback">
+    <header class="top js-header">
+      <a class="logo" href="index.html" data-help="chrome.logo">
+        <img src="assets/images/crossguns-logo.png" alt="CrossGuns Snooker League" width="281" height="445" />
+      </a>
+      
+      <button type="button" class="help-toggle" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+      <nav class="navbar js-navbar">
+        <button class="navbar__toggle js-toggle" data-help="chrome.menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+          <span class="navbar__toggle-box">
+            <span class="navbar__toggle-inner">Menu</span>
+          </span>
+        </button>
+        <ul class="navbar__menu">
+          <li><a data-help="chrome.navHome" href="index.html" target="_self">Home</a></li>
+          <li><a data-help="chrome.navLeagues" href="leagues.html" target="_self">Leagues</a></li>
+          <li><a data-help="chrome.navFixtures" href="fixtures.html" target="_self">Fixtures</a></li>
+          <li><a data-help="chrome.navResults" href="results.html" target="_self">Results</a></li>
+          <li><a data-help="chrome.navBreaks" href="top-breaks.html" target="_self">Top Breaks</a></li>
+          <li><a data-help="chrome.navHandicaps" href="handicaps.html" target="_self">Handicaps</a></li>
+          <li><a data-help="chrome.navRules" href="rules.html" target="_self">Rules</a></li>
+          <li class="nav-account-signed-out">
+            <button type="button" class="nav-account-connect" data-help="chrome.connect">Connect</button>
+          </li>
+          <li class="nav-account-signed-in" hidden>
+            <button type="button" class="nav-account-who" data-help="chrome.account" aria-haspopup="dialog"></button>
+          </li>
+          <li class="nav-account-signed-in" hidden>
+            <button type="button" class="nav-account-signout" data-help="chrome.signOut">Sign out</button>
+          </li>
+          <li><button type="button" class="nav-admin-toggle" data-help="chrome.adminToggle" id="nav-admin-mode-toggle">Unlock Admin Mode</button></li>
+          <li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navManageComps" href="admin-competitions.html" target="_self">Manage Comps</a></li>
+          <li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navManagePlayers" href="admin-players.html" target="_self">Manage Players</a></li>
+          <li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navManageFixtures" href="admin-fixtures.html" target="_self">Manage Fixtures</a></li>
+          <li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navBulkPlayers" href="admin-bulk-players.html" target="_self">Bulk Load Players</a></li>
+          <li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navBulkFixtures" href="admin-bulk-fixtures.html" target="_self">Bulk Load Fixtures</a></li>
+          <li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navAccounts" href="admin-accounts.html" target="_self">Accounts</a></li>
+          <li class="nav-account-admin-only" hidden><a data-help="chrome.navReports" href="feedback.html" target="_self">Reports</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main class="page">
+      <article class="content">
+        <div class="hero">
+          <header class="hero__content hero__content--centered">
+            <div class="wrapper"><h1>Reports</h1></div>
+          </header>
+          <figure class="hero__image">
+            <div class="hero__image-wrapper">
+              <img src="assets/images/crossguns-hero.png" loading="eager" height="320" width="692" alt="CrossGuns Snooker League" />
+            </div>
+          </figure>
+        </div>
+        <div class="entry-wrapper content__entry" id="feedbackRoot">
+          <p id="feedbackGate" class="msg msg--info">
+            <strong>Connect</strong> from the menu to see the bugs and ideas you have reported.
+          </p>
+          <div id="feedbackPanel" class="admin-container" hidden>
+            <p id="feedbackIntro">Bugs and ideas sent with the report button.</p>
+            <p id="feedbackMsg" class="msg" hidden></p>
+            <div class="field feedback-filter">
+              <label for="feedbackStatus">Status</label>
+              <select id="feedbackStatus" data-help="feedback.statusFilter"><option value="all">All</option></select>
+            </div>
+            <div id="feedbackList" class="admin-player-picks admin-item-list" data-help="feedback.list">
+              <p class="admin-player-picks__hint"><em>Loading…</em></p>
+            </div>
+            <p><button type="button" class="btn admin-ac-btn" id="feedbackMore" hidden data-help="feedback.more">Show older reports</button></p>
+          </div>
+          <div id="feedbackModal" class="admin-modal admin-modal--dark" hidden data-help="feedback.dialog">
+            <div class="admin-modal__dialog feedback-detail" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+              <div class="admin-modal__header">
+                <button type="button" class="help-toggle help-toggle--corner" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+                <h2 id="feedbackModalTitle">Report</h2>
+                <button type="button" class="admin-modal__close" data-help="chrome.close" id="feedbackModalClose" aria-label="Close">&times;</button>
+              </div>
+              <div id="feedbackModalBody"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="wrapper">
+        <nav class="footer__nav">
+          <ul>
+            <li><a data-help="chrome.navLeagues" href="leagues.html" class="al" target="_self">Leagues</a></li>
+            <li><a data-help="chrome.navFixtures" href="fixtures.html" class="al" target="_self">Fixtures</a></li>
+            <li><a data-help="chrome.navResults" href="results.html" class="al" target="_self">Results</a></li>
+          </ul>
+        </nav>
+        <div class="footer__copyright"><p>Created by <button type="button" class="jp-logo" style="--jp-logo-color: #169179" data-help="chrome.credit" aria-label="JP logo: tap to replay its animation"><img src="assets/icons/jpLogo-white-rotated-2000.png" alt="JP"></button></p></div>
+        <button id="backToTop" class="footer__bttop" aria-label="Back to top" title="Back to top" data-help="chrome.backToTop"><svg width="20" height="20" viewBox="0 0 24 24">
+            <path d="M8 6L12 2L16 6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M12 2V22" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+    <script defer src="assets/js/scripts.min.js"></script>
+    <script>
+      window.themeMenuConfig = {
+        mobileMenuMode: "overlay",
+        animationSpeed: 300,
+        submenuWidth: "auto",
+        doubleClickTime: 500,
+        mobileMenuExpandableSubmenus: true,
+        relatedContainerForOverlayMenuSelector: ".top",
+      };
+    </script>
+    <script src="assets/js/utils/nav-active.js"></script>
+    <script src="assets/js/components/jp-logo.js"></script>
+    <script src="assets/js/config/feedback-config.js"></script>
+    <script src="assets/js/components/feedback-report.js"></script>
+  </body>
+</html>
