@@ -21,7 +21,7 @@ revision is preserved as the `pre-supabase-migration` git tag.
 - `/assets/js/`: modular JavaScript:
   - `/config/`: `app-config.js` (Edge Function URL - single source of truth).
   - `/utils/`: `api-client.js`, `admin-mode.js`, `formatters.js`, `image-loader.js`,
-    `nav-active.js`, `csv-parse.js`, `player-slug.js`.
+    `nav-active.js`, `player-slug.js`.
   - `/components/`: `league-standings.js`.
   - `/pages/`: `index.js`, `fixtures.js`, `results.js`, `leagues.js`,
     `handicaps.js`, `top-breaks.js`, `under-development.js`,

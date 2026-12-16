@@ -635,11 +635,6 @@ var PlayerSession = {
       if (e.target.closest('.nav-account-who')) {
         e.preventDefault();
         self.openAccount();
-        return;
-      }
-      if (e.target.closest('.nav-account-signout')) {
-        e.preventDefault();
-        self.signOut();
       }
     });
   },

@@ -57,14 +57,6 @@ window.CrossGunsHelpCatalog = {
       title: 'Manage fixtures',
       body: 'Pick a comp, then add a match or tap V to edit one. Unlock Admin Mode from the menu first.'
     },
-    'admin-bulk-players': {
-      title: 'Bulk load players',
-      body: 'Paste player rows to create players and their handicaps. You can also add them to one comp roster. Unlock Admin Mode from the menu first.'
-    },
-    'admin-bulk-fixtures': {
-      title: 'Bulk load fixtures',
-      body: 'Paste match rows for one comp and group. A name that is not already a player is created and added to that roster. Unlock Admin Mode from the menu first.'
-    },
     'admin-accounts': {
       title: 'Accounts',
       body: 'Make an invite for a player, send it as a link, revoke unused invites and reset codes, and manage who is an admin or an approver. Unlock Admin Mode from the menu first.'
@@ -124,14 +116,6 @@ window.CrossGunsHelpCatalog = {
       title: 'Manage fixtures',
       body: 'Opens the admin list of matches. Shown only while Admin Mode is unlocked.'
     },
-    'chrome.navBulkPlayers': {
-      title: 'Bulk load players',
-      body: 'Opens the CSV import for players and handicaps. Shown only while Admin Mode is unlocked.'
-    },
-    'chrome.navBulkFixtures': {
-      title: 'Bulk load fixtures',
-      body: 'Opens the CSV import for group matches. Shown only while Admin Mode is unlocked.'
-    },
     'chrome.navAccounts': {
       title: 'Accounts',
       body: 'Opens invites, reset codes and player accounts. Shown only while Admin Mode is unlocked.'
@@ -143,10 +127,6 @@ window.CrossGunsHelpCatalog = {
     'chrome.account': {
       title: 'Your account',
       body: 'The nickname you are connected as. Tap it to change your password, switch account or sign out. Signing in lets a player post their own results, and shows admin tools when the account is an admin.'
-    },
-    'chrome.signOut': {
-      title: 'Sign out',
-      body: 'Ends this connection on this browser. You will need to connect again to post a result.'
     },
     'chrome.adminToggle': {
       title: 'Admin Mode',
@@ -661,51 +641,6 @@ window.CrossGunsHelpCatalog = {
     'adminPlayer.comps': {
       title: 'Comps',
       body: 'The competitions this player is on, and whether each one is a league or a knockout. Membership is edited on the comp, not here.'
-    },
-
-    'adminBulk.back': {
-      title: 'Back to players',
-      body: 'Returns to the player list.'
-    },
-    'adminBulk.roster': {
-      title: 'Add to a roster',
-      body: 'When ticked, each imported player is also added to the comp and group you pick. Leave it off to create players and handicaps only.'
-    },
-    'adminBulk.comp': {
-      title: 'Roster comp',
-      body: 'The competition that receives the imported players when “add to a roster” is ticked.'
-    },
-    'adminBulk.group': {
-      title: 'Roster group',
-      body: 'The group those players join. Ignored unless you are also adding them to a roster.'
-    },
-    'adminBulk.csv': {
-      title: 'Player rows',
-      body: 'One player per line: name, handicap, and the date that handicap starts. Comma or tab. A header row is optional. The player id is taken from the name.'
-    },
-    'adminBulk.run': {
-      title: 'Import rows',
-      body: 'Creates or updates each player and handicap. Rows that fail are listed in the log underneath. You can run it again.'
-    },
-    'adminBulk.log': {
-      title: 'Import log',
-      body: 'What the last import did, line by line, including any row that was skipped.'
-    },
-    'adminBulkFx.comp': {
-      title: 'Comp',
-      body: 'The competition these matches are added to.'
-    },
-    'adminBulkFx.group': {
-      title: 'Group',
-      body: 'The group the matches belong to. New players named in the file are added to this group.'
-    },
-    'adminBulkFx.csv': {
-      title: 'Fixture rows',
-      body: 'One match per line: week number, then the two player names. Comma or tab. A header row is optional. An unknown name creates a player.'
-    },
-    'adminBulkFx.run': {
-      title: 'Import rows',
-      body: 'Adds the matches to the comp and group you picked. The log lists anything that could not be imported. You can run it again.'
     },
 
     'accounts.issue': {
