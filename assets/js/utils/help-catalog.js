@@ -805,7 +805,7 @@ window.CrossGunsHelpCatalog = {
     },
     'poty.comps': {
       title: 'Comps',
-      body: 'Every comp in the database, newest first, with its type and the number of matches played.'
+      body: 'Every comp in the database with its type and the number of matches played. Counted comps come first, then the rest, each in order of their first match.'
     },
     'poty.save': {
       title: 'Save',

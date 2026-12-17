@@ -46,9 +46,19 @@
   color: var(--gray);
 }
 
-.poty-table__num {
+/* Number columns shrink to fit and sit close together; Player takes the rest. */
+.poty-table th.poty-table__num,
+.poty-table td.poty-table__num {
+  width: 1%;
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
   text-align: right;
   white-space: nowrap;
+}
+
+.poty-table th.poty-table__num:last-child,
+.poty-table td.poty-table__num:last-child {
+  padding-right: 0.6rem;
 }
 
 .poty-table__frames {
