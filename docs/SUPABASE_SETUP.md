@@ -194,7 +194,7 @@ The admin-only `player-of-year.html` page. Table `crossguns.player_of_year_comps
 `supabase/functions/crossguns-api/player-of-year.ts`. A match counts once both
 scores are recorded; each frame won is a point. Knockout `wo:<round>` slots
 are resolved to the player who won that round; matches against a bye
-(`Bye#1`) are left out. Order: frames desc, matches asc,
+(`Bye#1`) are left out, and so are players who won no frames. Order: frames desc, matches asc,
 name; players level on frames and matches share a `position`.
 
 | Action                 | Who   | `data` fields (summary) |

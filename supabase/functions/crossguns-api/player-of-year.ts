@@ -123,8 +123,9 @@ export async function getPlayerOfYear(sql: Sql) {
     add(m.b!.id, m.b!.name, Number(m.score_b));
   }
 
-  // Most frames, then fewer matches, then name; level on frames and matches share a position.
-  const players = [...byPlayer.values()].sort((a, b) =>
+  // Players who won no frames are left out. Most frames, then fewer matches, then
+  // name; level on frames and matches share a position.
+  const players = [...byPlayer.values()].filter((p) => p.frames > 0).sort((a, b) =>
     b.frames - a.frames || a.matches - b.matches || a.playerName.localeCompare(b.playerName)
   );
   players.forEach((p, i) => {

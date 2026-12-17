@@ -122,10 +122,12 @@ var PlayerOfYearPage = (function () {
     players.forEach(function (p) { counts[p.position] = (counts[p.position] || 0) + 1; });
     el.body.innerHTML = players
       .map(function (p) {
-        var pos = p.position + (counts[p.position] > 1 ? '=' : '');
+        // Every position keeps a slot for "=" (hidden unless level), so the digits line up.
+        var tied = counts[p.position] > 1;
         return (
           '<tr class="poty-table__row" tabindex="0" role="button" data-help="poty.row" data-player-id="' + esc(p.playerId) + '">' +
-          '<td class="poty-table__pos">' + esc(pos) + '</td>' +
+          '<td class="poty-table__pos">' + esc(p.position) +
+          '<span class="poty-table__tie' + (tied ? '' : ' poty-table__tie--none') + '"' + (tied ? '' : ' aria-hidden="true"') + '>=</span></td>' +
           '<td class="poty-table__name">' + esc(p.playerName) + '</td>' +
           '<td class="poty-table__num">' + esc(p.matches) + '</td>' +
           '<td class="poty-table__num poty-table__frames">' + esc(p.frames) + '</td>' +
