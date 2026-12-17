@@ -1,0 +1,131 @@
+/* Player of the Year (player-of-year.html only). Dialogs build on .admin-fixture-dialog. */
+
+.poty__bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.poty__summary {
+  margin: 0;
+  color: var(--gray);
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+
+.poty__settings {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.poty-table {
+  display: table;
+  margin-top: 0.75rem;
+}
+
+.poty-table__pos {
+  width: 3rem;
+  color: var(--gray);
+}
+
+.poty-table__num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.poty-table__frames {
+  font-variation-settings: "wght" var(--font-weight-bold);
+  color: var(--color);
+}
+
+.poty-table__row {
+  cursor: pointer;
+}
+
+.poty-table__row:hover,
+.poty-table__row:focus-visible {
+  background: var(--lighter);
+  outline: none;
+}
+
+.poty-table__empty {
+  color: var(--gray);
+  font-style: italic;
+}
+
+dialog.poty-dialog {
+  max-width: min(96vw, 36rem);
+}
+
+.poty-dialog__meta {
+  margin: -0.4rem 0 0.9rem;
+  text-align: center;
+  color: var(--gray);
+  font-size: 0.92em;
+}
+
+.poty-dialog__scroll {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.poty-matches {
+  display: table;
+  margin: 0;
+  font-size: 0.92em;
+}
+
+.poty-matches th,
+.poty-matches td {
+  padding: 0.35rem 0.5rem;
+}
+
+.poty-matches__date {
+  white-space: nowrap;
+  color: var(--gray);
+}
+
+.poty-matches__comp {
+  color: var(--gray);
+}
+
+.poty-matches__score {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.poty-matches__win .poty-matches__score {
+  font-variation-settings: "wght" 700;
+}
+
+.poty-comps {
+  max-height: 55vh;
+  overflow-y: auto;
+  margin: 0 0 0.9rem;
+}
+
+.poty-comps__row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--light);
+  cursor: pointer;
+}
+
+.poty-comps__row input {
+  grid-row: span 2;
+  margin: 0;
+}
+
+.poty-comps__name {
+  font-variation-settings: "wght" 600;
+}
+
+.poty-comps__meta {
+  color: var(--gray);
+  font-size: 0.85em;
+}
