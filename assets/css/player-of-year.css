@@ -20,13 +20,29 @@
   margin: 0;
 }
 
-.poty-table {
-  display: table;
+.poty-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin-top: 0.75rem;
 }
 
-.poty-table__pos {
-  width: 3rem;
+.poty-table {
+  display: table;
+  margin: 0;
+}
+
+.poty-table th {
+  vertical-align: bottom;
+  line-height: 1.2;
+}
+
+.poty-table th.poty-table__pos,
+.poty-table td.poty-table__pos {
+  width: 1%;
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+  text-align: right;
+  white-space: nowrap;
   color: var(--gray);
 }
 
@@ -68,7 +84,7 @@ dialog.poty-dialog {
 
 .poty-dialog__scroll {
   max-height: 60vh;
-  overflow-y: auto;
+  overflow: auto;
 }
 
 .poty-matches {
@@ -116,9 +132,17 @@ dialog.poty-dialog {
   cursor: pointer;
 }
 
-.poty-comps__row input {
+.poty-comps__row input[type='checkbox'] {
+  /* The site theme hides checkboxes (opacity: 0; position: absolute). */
+  opacity: 1 !important;
+  position: static !important;
   grid-row: span 2;
+  align-self: center;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
+  cursor: pointer;
+  accent-color: var(--color);
 }
 
 .poty-comps__name {

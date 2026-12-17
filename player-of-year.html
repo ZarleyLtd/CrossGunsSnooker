@@ -88,12 +88,14 @@
               <button type="button" class="btn poty__settings" id="potySettingsBtn" data-help="poty.settings">Settings</button>
             </div>
             <p id="potyMsg" class="msg" hidden></p>
+            <div class="poty-table-scroll">
             <table class="poty-table" data-help="poty.table">
               <thead>
-                <tr><th class="poty-table__pos">#</th><th>Player</th><th class="poty-table__num">Matches</th><th class="poty-table__num">Frames won</th></tr>
+                <tr><th class="poty-table__pos">#</th><th>Player</th><th class="poty-table__num">Matches</th><th class="poty-table__num">Frames<br />won</th></tr>
               </thead>
               <tbody id="potyBody"></tbody>
             </table>
+            </div>
             <dialog id="potyPlayerDialog" class="admin-fixture-dialog poty-dialog" aria-labelledby="potyPlayerTitle" data-help="poty.playerDialog">
               <button type="button" class="help-toggle help-toggle--corner" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
               <h2 id="potyPlayerTitle" class="admin-fixture-dialog__title"></h2>
