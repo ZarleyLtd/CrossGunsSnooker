@@ -192,7 +192,9 @@ removed from the address on load (`player-session.js`).
 The admin-only `player-of-year.html` page. Table `crossguns.player_of_year_comps`
 (one row per counted comp); code in
 `supabase/functions/crossguns-api/player-of-year.ts`. A match counts once both
-scores are recorded; each frame won is a point. Order: frames desc, matches asc,
+scores are recorded; each frame won is a point. Knockout `wo:<round>` slots
+are resolved to the player who won that round; matches against a bye
+(`Bye#1`) are left out. Order: frames desc, matches asc,
 name; players level on frames and matches share a `position`.
 
 | Action                 | Who   | `data` fields (summary) |

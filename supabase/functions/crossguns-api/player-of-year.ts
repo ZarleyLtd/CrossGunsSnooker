@@ -2,7 +2,9 @@
 // matches of the comps listed in crossguns.player_of_year_comps.
 // getPlayerOfYear → { comps, players, matches }; setPlayerOfYearComps { seasonIds }.
 // A match counts once both scores are recorded (approved or not), as on the
-// standings and results pages.
+// standings and results pages. Knockout slots stored as "wo:<round>" (winner of
+// an earlier round) are resolved to the real player; matches against a bye
+// ("Bye#1") are left out, since no frames were played.
 
 // deno-lint-ignore no-explicit-any
 type Sql = any;
@@ -33,6 +35,42 @@ type MatchRow = {
   score_b: number;
 };
 
+type Slot = { id: string; name: string };
+type Resolved = MatchRow & { a: Slot | null; b: Slot | null };
+
+const WINNER_OF_PREFIX = "wo:";
+
+function isBye(slot: Slot): boolean {
+  return /^bye(?![a-z])/i.test(slot.id) || /^bye(?![a-z])/i.test(slot.name);
+}
+
+/** Follows "wo:<round>" placeholders through each comp's earlier-round winners. */
+function resolveSlots(rows: MatchRow[]): Resolved[] {
+  const winners = new Map<string, Slot>();
+  const slotOf = (m: MatchRow, side: "a" | "b"): Slot | null => {
+    const id = String(side === "a" ? m.player_a_id : m.player_b_id);
+    const name = String(side === "a" ? m.player_a_name : m.player_b_name);
+    if (!id.startsWith(WINNER_OF_PREFIX)) return { id, name };
+    return winners.get(m.season_id + "|" + id.slice(WINNER_OF_PREFIX.length).trim()) ?? null;
+  };
+  // Rounds only depend on earlier rounds, so repeat until nothing new resolves.
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const m of rows) {
+      const a = Number(m.score_a), b = Number(m.score_b);
+      if (a === b || !m.round_label) continue;
+      const key = m.season_id + "|" + String(m.round_label).trim();
+      if (winners.has(key)) continue;
+      const w = slotOf(m, a > b ? "a" : "b");
+      if (w) {
+        winners.set(key, w);
+        changed = true;
+      }
+    }
+  }
+  return rows.map((m) => ({ ...m, a: slotOf(m, "a"), b: slotOf(m, "b") }));
+}
+
 type Standing = { playerId: string; playerName: string; matches: number; frames: number; position?: number };
 
 export async function getPlayerOfYear(sql: Sql) {
@@ -51,7 +89,7 @@ export async function getPlayerOfYear(sql: Sql) {
      group by s.season_id, c.season_id
   `) as CompRow[];
 
-  const matches = (await sql`
+  const rows = (await sql`
     select f.fixture_id,
            f.season_id,
            to_char(f.match_date, 'YYYY-MM-DD') as match_date,
@@ -70,6 +108,9 @@ export async function getPlayerOfYear(sql: Sql) {
      where f.score_a is not null and f.score_b is not null
   `) as MatchRow[];
 
+  // Count only matches between two real players: both slots resolved, neither a bye.
+  const matches = resolveSlots(rows).filter((m) => m.a && m.b && !isBye(m.a) && !isBye(m.b));
+
   const byPlayer = new Map<string, Standing>();
   const add = (id: string, name: string, frames: number) => {
     const s = byPlayer.get(id) ?? { playerId: id, playerName: name, matches: 0, frames: 0 };
@@ -78,8 +119,8 @@ export async function getPlayerOfYear(sql: Sql) {
     byPlayer.set(id, s);
   };
   for (const m of matches) {
-    add(m.player_a_id, m.player_a_name, Number(m.score_a));
-    add(m.player_b_id, m.player_b_name, Number(m.score_b));
+    add(m.a!.id, m.a!.name, Number(m.score_a));
+    add(m.b!.id, m.b!.name, Number(m.score_b));
   }
 
   // Most frames, then fewer matches, then name; level on frames and matches share a position.
@@ -110,10 +151,10 @@ export async function getPlayerOfYear(sql: Sql) {
       matchDate: m.match_date,
       sortOrder: m.sort_order == null ? null : Number(m.sort_order),
       roundLabel: m.round_label || "",
-      playerAId: m.player_a_id,
-      playerBId: m.player_b_id,
-      playerAName: m.player_a_name,
-      playerBName: m.player_b_name,
+      playerAId: m.a!.id,
+      playerBId: m.b!.id,
+      playerAName: m.a!.name,
+      playerBName: m.b!.name,
       scoreA: Number(m.score_a),
       scoreB: Number(m.score_b),
     })),

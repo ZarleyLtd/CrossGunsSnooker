@@ -47,7 +47,7 @@ window.CrossGunsHelpCatalog = {
     },
     'player-of-year': {
       title: 'Player of the Year',
-      body: 'A point for every frame won in the comps chosen in Settings, leagues and knockouts alike. Most frames first, then fewer matches. Tap a player to see their matches. Unlock Admin Mode from the menu first.'
+      body: 'A point for every frame won in the comps chosen in Settings, leagues and knockouts alike. A bye is not a match and earns nothing. Most frames first, then fewer matches. Tap a player to see their matches. Unlock Admin Mode from the menu first.'
     },
     'admin-players': {
       title: 'Manage players',
