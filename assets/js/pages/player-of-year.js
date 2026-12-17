@@ -185,11 +185,11 @@ var PlayerOfYearPage = (function () {
 
   function openSettings() {
     if (!data) return;
-    // Newest first; comps with no dated matches last, by name.
+    // Counted comps first, then the rest; each earliest first. Ordered only on
+    // opening, so ticking a box doesn't move its row.
     var comps = (data.comps || []).slice().sort(function (a, b) {
-      if (!a.firstDate !== !b.firstDate) return a.firstDate ? -1 : 1;
-      if (a.firstDate !== b.firstDate) return a.firstDate < b.firstDate ? 1 : -1;
-      return String(a.name).localeCompare(String(b.name));
+      if (a.included !== b.included) return a.included ? -1 : 1;
+      return compOrder(a, b);
     });
     el.compList.innerHTML = comps
       .map(function (c) {
