@@ -43,7 +43,19 @@
   padding-right: 0.4rem;
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--gray);
+}
+
+/* Fixed slot after every position for "=", hidden unless the position is shared. */
+.poty-table__tie {
+  display: inline-block;
+  width: 0.7em;
+  text-align: left;
+}
+
+.poty-table__tie--none {
+  visibility: hidden;
 }
 
 /* Number columns shrink to fit and sit close together; Player takes the rest. */
