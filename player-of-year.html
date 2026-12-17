@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en-gb">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#D73A42" />
+    <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <title>Player of the Year - CrossGuns Snooker League</title>
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/admin-panel.css" />
+    <link rel="stylesheet" href="assets/css/player-of-year.css" />
+    <link rel="stylesheet" href="assets/css/feedback-report.css" />
+    <link rel="stylesheet" href="assets/css/feedback.css" />
+    <noscript
+      ><style>
+        img[loading] {
+          opacity: 1;
+        }
+      </style></noscript
+    >
+    <script src="assets/js/config/app-config.js"></script>
+    <script src="assets/js/utils/api-client.js"></script>
+    <script src="assets/js/utils/admin-mode.js"></script>
+    <script src="assets/js/utils/player-session.js"></script>
+    <script src="assets/js/utils/formatters.js"></script>
+    <script src="assets/js/utils/image-loader.js"></script>
+    <script src="assets/js/utils/knockout-rounds.js"></script>
+    <script defer src="assets/js/pages/player-of-year.js"></script>
+    <script src="assets/js/utils/help-catalog.js"></script>
+    <script src="assets/js/components/contextual-help.js"></script>
+    <script defer src="assets/js/main.js"></script>
+  </head>
+  <body class="page-template" data-page="player-of-year">
+    <header class="top js-header">
+      <a class="logo" href="index.html" data-help="chrome.logo">
+        <img src="assets/images/crossguns-logo.png" alt="CrossGuns Snooker League" width="281" height="445" />
+      </a>
+      
+      <button type="button" class="help-toggle" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+      <nav class="navbar js-navbar">
+        <button class="navbar__toggle js-toggle" data-help="chrome.menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+          <span class="navbar__toggle-box">
+            <span class="navbar__toggle-inner">Menu</span>
+          </span>
+        </button>
+        <ul class="navbar__menu">
+          <li><a data-help="chrome.navHome" href="index.html" target="_self">Home</a></li>
+          <li><a data-help="chrome.navLeagues" href="leagues.html" target="_self">Leagues</a></li>
+          <li><a data-help="chrome.navFixtures" href="fixtures.html" target="_self">Fixtures</a></li>
+          <li><a data-help="chrome.navResults" href="results.html" target="_self">Results</a></li>
+          <li><a data-help="chrome.navBreaks" href="top-breaks.html" target="_self">Top Breaks</a></li>
+          <li><a data-help="chrome.navHandicaps" href="handicaps.html" target="_self">Handicaps</a></li>
+          <li><a data-help="chrome.navRules" href="rules.html" target="_self">Rules</a></li>
+          <li class="nav-account-signed-out">
+            <button type="button" class="nav-account-connect" data-help="chrome.connect">Connect</button>
+          </li>
+          <li class="nav-account-signed-in" hidden>
+            <button type="button" class="nav-account-who" data-help="chrome.account" aria-haspopup="dialog"></button>
+          </li>
+          <li class="nav-divider" aria-hidden="true"></li>
+          <li><button type="button" class="nav-admin-toggle" data-help="chrome.adminToggle" id="nav-admin-mode-toggle">Unlock Admin Mode</button></li>
+          <li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navManageComps" href="admin-competitions.html" target="_self">Manage Comps</a></li><li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navManagePlayers" href="admin-players.html" target="_self">Manage Players</a></li><li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navManageFixtures" href="admin-fixtures.html" target="_self">Manage Fixtures</a></li><li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navAccounts" href="admin-accounts.html" target="_self">Accounts</a></li><li class="nav-admin-only" hidden aria-hidden="true"><a data-help="chrome.navPlayerOfYear" href="player-of-year.html" target="_self">Player of the Year</a></li><li class="nav-account-admin-only" hidden><a data-help="chrome.navReports" href="feedback.html" target="_self">Reports</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main class="page">
+      <article class="content">
+        <div class="hero">
+          <header class="hero__content hero__content--centered">
+            <div class="wrapper"><h1>Player of the Year</h1></div>
+          </header>
+          <figure class="hero__image">
+            <div class="hero__image-wrapper">
+              <img src="assets/images/crossguns-hero.png" loading="eager" height="529" width="1456" alt="Snooker table" />
+            </div>
+          </figure>
+        </div>
+        <div class="entry-wrapper content__entry" id="playerOfYearRoot">
+          <p id="potyGate" class="msg msg--info">
+            Unlock <strong>Admin Mode</strong> from the menu to see Player of the Year.
+          </p>
+          <div id="potyPanel" class="poty" hidden>
+            <div class="poty__bar">
+              <p id="potySummary" class="poty__summary" data-help="poty.summary"></p>
+              <button type="button" class="btn poty__settings" id="potySettingsBtn" data-help="poty.settings">Settings</button>
+            </div>
+            <p id="potyMsg" class="msg" hidden></p>
+            <div class="poty-table-scroll">
+            <table class="poty-table" data-help="poty.table">
+              <thead>
+                <tr><th class="poty-table__pos">#</th><th>Player</th><th class="poty-table__num">Matches</th><th class="poty-table__num">Frames<br />won</th></tr>
+              </thead>
+              <tbody id="potyBody"></tbody>
+            </table>
+            </div>
+            <dialog id="potyPlayerDialog" class="admin-fixture-dialog poty-dialog" aria-labelledby="potyPlayerTitle" data-help="poty.playerDialog">
+              <button type="button" class="help-toggle help-toggle--corner" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+              <h2 id="potyPlayerTitle" class="admin-fixture-dialog__title"></h2>
+              <p id="potyPlayerMeta" class="poty-dialog__meta"></p>
+              <div class="poty-dialog__scroll">
+                <table class="poty-matches" data-help="poty.matches">
+                  <thead><tr><th>Date</th><th>Opponent</th><th>Comp</th><th class="poty-matches__score">Score</th></tr></thead>
+                  <tbody id="potyPlayerBody"></tbody>
+                </table>
+              </div>
+              <div class="admin-fixture-dialog__actions">
+                <button type="button" class="btn" id="potyPlayerClose" data-help="poty.close">Close</button>
+              </div>
+            </dialog>
+            <dialog id="potySettingsDialog" class="admin-fixture-dialog poty-dialog" aria-labelledby="potySettingsTitle" data-help="poty.settingsDialog">
+              <button type="button" class="help-toggle help-toggle--corner" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+              <form id="potySettingsForm" novalidate>
+                <h2 id="potySettingsTitle" class="admin-fixture-dialog__title">Comps that count</h2>
+                <p class="poty-dialog__meta">Every frame won in a ticked comp is a point.</p>
+                <div id="potyCompList" class="poty-comps" data-help="poty.comps"></div>
+                <p id="potySettingsMsg" class="msg" hidden></p>
+                <div class="admin-fixture-dialog__actions">
+                  <button type="submit" class="btn" id="potySettingsSave" data-help="poty.save">Save</button>
+                  <button type="button" class="btn" id="potySettingsCancel" data-help="adminFx.cancel">Cancel</button>
+                </div>
+              </form>
+            </dialog>
+          </div>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="wrapper">
+        <nav class="footer__nav">
+          <ul>
+            <li><a data-help="chrome.navLeagues" href="leagues.html" class="al" target="_self">Leagues</a></li>
+            <li><a data-help="chrome.navFixtures" href="fixtures.html" class="al" target="_self">Fixtures</a></li>
+            <li><a data-help="chrome.navResults" href="results.html" class="al" target="_self">Results</a></li>
+          </ul>
+        </nav>
+        <div class="footer__copyright"><p>Created by <button type="button" class="jp-logo" style="--jp-logo-color: #169179" data-help="chrome.credit" aria-label="JP logo: tap to replay its animation"><img src="assets/icons/jpLogo-white-rotated-2000.png" alt="JP"></button></p></div>
+        <button id="backToTop" class="footer__bttop" aria-label="Back to top" title="Back to top" data-help="chrome.backToTop"><svg width="20" height="20" viewBox="0 0 24 24">
+            <path d="M8 6L12 2L16 6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M12 2V22" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+    <script defer src="assets/js/scripts.min.js"></script>
+    <script>
+      window.themeMenuConfig = {
+        mobileMenuMode: "overlay",
+        animationSpeed: 300,
+        submenuWidth: "auto",
+        doubleClickTime: 500,
+        mobileMenuExpandableSubmenus: true,
+        relatedContainerForOverlayMenuSelector: ".top",
+      };
+    </script>
+    <script src="assets/js/utils/nav-active.js"></script>
+    <script src="assets/js/components/jp-logo.js"></script>
+    <script src="assets/js/config/feedback-config.js"></script>
+    <script src="assets/js/components/feedback-report.js"></script>
+  </body>
+</html>

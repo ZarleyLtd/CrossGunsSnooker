@@ -45,6 +45,10 @@ window.CrossGunsHelpCatalog = {
       title: 'Manage comps',
       body: 'Create and edit leagues and knockouts, choose which one is current, and set groups and players. Unlock Admin Mode from the menu first.'
     },
+    'player-of-year': {
+      title: 'Player of the Year',
+      body: 'A point for every frame won in the comps chosen in Settings, leagues and knockouts alike. A bye is not a match and earns nothing. Most frames first, then fewer matches. Tap a player to see their matches. Unlock Admin Mode from the menu first.'
+    },
     'admin-players': {
       title: 'Manage players',
       body: 'Add a player, add several at once, or open one to edit their name, handicap history, and which comps they are on. Unlock Admin Mode from the menu first.'
@@ -762,6 +766,50 @@ window.CrossGunsHelpCatalog = {
     'chrome.feedback': {
       title: 'Report a bug or idea',
       body: 'Tells the site\'s maker about a problem or an idea. It notes the page you are on, takes a picture of the screen, and opens a short form for you to describe it. Shown only to admin accounts for now.'
+    },
+    'chrome.navPlayerOfYear': {
+      title: 'Player of the Year',
+      body: 'Opens the Player of the Year table: frames won across the chosen comps. Shown only while Admin Mode is unlocked.'
+    },
+    'poty.summary': {
+      title: 'Comps counted',
+      body: 'The comps whose frames count towards Player of the Year. Change them with Settings.'
+    },
+    'poty.settings': {
+      title: 'Settings',
+      body: 'Choose which comps count. The choice is saved for every admin.'
+    },
+    'poty.table': {
+      title: 'Player of the Year table',
+      body: 'Each row is position, player, matches played and frames won in the counted comps. Players level on frames are ordered by fewer matches; an = means they are level on both.'
+    },
+    'poty.row': {
+      title: 'Player',
+      body: 'Opens that player\'s matches in the counted comps.'
+    },
+    'poty.playerDialog': {
+      title: 'Player\'s matches',
+      body: 'Every match the player played in the counted comps, comp by comp, in date order. A comp with undated matches is listed by round.'
+    },
+    'poty.matches': {
+      title: 'Matches',
+      body: 'Date, opponent, comp and score. The player\'s frames come first in the score; a win is in bold.'
+    },
+    'poty.close': {
+      title: 'Close',
+      body: 'Closes the list of matches.'
+    },
+    'poty.settingsDialog': {
+      title: 'Comps that count',
+      body: 'Tick each comp whose frames should count towards Player of the Year.'
+    },
+    'poty.comps': {
+      title: 'Comps',
+      body: 'Every comp in the database, newest first, with its type and the number of matches played.'
+    },
+    'poty.save': {
+      title: 'Save',
+      body: 'Saves the ticked comps and recounts the table.'
     },
     'chrome.navReports': {
       title: 'Reports',

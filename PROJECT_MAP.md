@@ -13,7 +13,8 @@ revision is preserved as the `pre-supabase-migration` git tag.
 - `/` (root): public pages (`index.html`, `leagues.html`, `fixtures.html`,
   `results.html`, `top-breaks.html`, `handicaps.html`, `rules.html`,
   `under-development.html`, `404.html`) and admin pages (`admin-fixtures.html`,
-  `admin-players.html`, `admin-league-seasons.html`, `admin.html` redirect).
+  `admin-players.html`, `admin-league-seasons.html`, `admin.html` redirect,
+  `player-of-year.html`).
 - `/components/`: source HTML fragments (`header.html`, `nav.html`,
   `footer.html`, `scripts.html`). Edits here must be propagated into every
   `.html` page that ships them.
@@ -25,7 +26,8 @@ revision is preserved as the `pre-supabase-migration` git tag.
   - `/components/`: `league-standings.js`.
   - `/pages/`: `index.js`, `fixtures.js`, `results.js`, `leagues.js`,
     `handicaps.js`, `top-breaks.js`, `under-development.js`,
-    `admin-fixtures.js`, `admin-players.js`, `admin-competitions.js`, `admin-accounts.js`, `feedback.js`.
+    `admin-fixtures.js`, `admin-players.js`, `admin-competitions.js`, `admin-accounts.js`, `feedback.js`,
+    `player-of-year.js`.
   - `main.js`: DOM-aware page router (loaded with `defer`).
   - `scripts.js`, `scripts.min.js`, `svg-fix.js`, `svg-map.js`: legacy theme menu helpers.
 - `/assets/images/`: branding assets (`crossguns-logo.png`, `crossguns-hero.png`)
@@ -63,7 +65,7 @@ revision is preserved as the `pre-supabase-migration` git tag.
   `crossgunsAdminToken`.
 
 ## Page to files (for reviewing feedback reports)
-A report's `page` is the page's `body[data-page]`. Each page is `<data-page>.html` (`home` is `index.html`, `error` is `404.html`; `admin-passcode.html` and `admin-passcodes.html` say `admin-accounts`, and the old `admin.html`, `admin-season.html` and `admin-league-seasons.html` say `admin-competitions`) with its module in `assets/js/pages/` (`index.js`, `fixtures.js`, `results.js`, `leagues.js`, `handicaps.js`, `top-breaks.js`, `rules.js`, `admin-*.js`, `feedback.js`), routed by `assets/js/main.js`. Shared pieces: menu and footer in `components/` (pasted into every page), sign-in and the account dialogs in `utils/player-session.js`, invite and reset codes in `components/code-dialog.js`, Admin Mode in `utils/admin-mode.js`, result entry in `pages/fixtures.js` and `components/result-slip-upload.js`, brackets in `components/knockout-renderer.js` and `utils/knockout-bracket.js`, standings in `components/league-standings.js`, help text in `utils/help-catalog.js`. Server: `supabase/functions/crossguns-api/index.ts` (reports in `feedback.ts`, accounts in `accounts.ts`).
+A report's `page` is the page's `body[data-page]`. Each page is `<data-page>.html` (`home` is `index.html`, `error` is `404.html`; `admin-passcode.html` and `admin-passcodes.html` say `admin-accounts`, and the old `admin.html`, `admin-season.html` and `admin-league-seasons.html` say `admin-competitions`) with its module in `assets/js/pages/` (`index.js`, `fixtures.js`, `results.js`, `leagues.js`, `handicaps.js`, `top-breaks.js`, `rules.js`, `admin-*.js`, `feedback.js`, `player-of-year.js`), routed by `assets/js/main.js`. Shared pieces: menu and footer in `components/` (pasted into every page), sign-in and the account dialogs in `utils/player-session.js`, invite and reset codes in `components/code-dialog.js`, Admin Mode in `utils/admin-mode.js`, result entry in `pages/fixtures.js` and `components/result-slip-upload.js`, brackets in `components/knockout-renderer.js` and `utils/knockout-bracket.js`, standings in `components/league-standings.js`, help text in `utils/help-catalog.js`. Server: `supabase/functions/crossguns-api/index.ts` (reports in `feedback.ts`, accounts in `accounts.ts`, Player of the Year in `player-of-year.ts`).
 
 ## Page UX (parity with the legacy Publii build)
 - `index.html`: hero + 3 group leaders (`#g1-leader`, `#g2-leader`, `#g3-leader`).

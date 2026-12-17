@@ -45,6 +45,9 @@ document.addEventListener('DOMContentLoaded', function() {
   if (document.getElementById('adminCompetitionsRoot') && typeof AdminCompetitionsPage !== 'undefined') {
     AdminCompetitionsPage.init();
   }
+  if (document.getElementById('playerOfYearRoot') && typeof PlayerOfYearPage !== 'undefined') {
+    PlayerOfYearPage.init();
+  }
 
   // Home page — swipeable competition cards
   if (document.getElementById('home-carousel') && typeof IndexPage !== 'undefined') {

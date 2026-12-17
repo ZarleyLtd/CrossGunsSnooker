@@ -187,6 +187,21 @@ Links made on the Accounts page: `index.html?invite=<code>` opens Register,
 `index.html?reset=<code>&handle=<nickname>` opens Reset password; both are
 removed from the address on load (`player-session.js`).
 
+### POST actions (Player of the Year)
+
+The admin-only `player-of-year.html` page. Table `crossguns.player_of_year_comps`
+(one row per counted comp); code in
+`supabase/functions/crossguns-api/player-of-year.ts`. A match counts once both
+scores are recorded; each frame won is a point. Knockout `wo:<round>` slots
+are resolved to the player who won that round; matches against a bye
+(`Bye#1`) are left out. Order: frames desc, matches asc,
+name; players level on frames and matches share a `position`.
+
+| Action                 | Who   | `data` fields (summary) |
+| ---------------------- | ----- | ----------------------- |
+| `getPlayerOfYear`      | admin | none -> `comps[]` (`seasonId`, `name`, `competitionType`, `isCurrent`, `included`, `firstDate`, `lastDate`, `played`), `players[]` (`playerId`, `playerName`, `matches`, `frames`, `position`), `matches[]` (every recorded match in the counted comps) |
+| `setPlayerOfYearComps` | admin | `seasonIds[]`: replaces the counted comps |
+
 ### POST actions (feedback reports)
 
 Bug and idea reports from the report button (spec:

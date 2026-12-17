@@ -42,6 +42,9 @@
 // Feedback reports (feedback.ts; sessionToken, admin accounts only for now):
 //   submitFeedback, listFeedback, getFeedback, setFeedbackStatus, editFeedback, deleteFeedback
 //
+// Player of the Year (player-of-year.ts; admin only): getPlayerOfYear,
+//   setPlayerOfYearComps { seasonIds } (the comps whose frames count)
+//
 // Standings ordering = the full CrossGuns tiebreak chain:
 //   1. points desc
 //   2. frame_diff desc
@@ -74,6 +77,7 @@ import {
   withinResultWindow,
 } from "./accounts.ts";
 import { dispatchFeedback, FEEDBACK_ACTIONS } from "./feedback.ts";
+import { getPlayerOfYear, setPlayerOfYearComps } from "./player-of-year.ts";
 
 /** Private Storage bucket for result-slip photos (signed URLs only). */
 const RESULT_SLIP_BUCKET = "crossguns-result-slips";
@@ -1304,6 +1308,8 @@ const ADMIN_POST_ACTIONS = new Set([
   "deleteAccount",
   "setAccountAdmin",
   "setAccountApprover",
+  "getPlayerOfYear",
+  "setPlayerOfYearComps",
 ]);
 
 const PUBLIC_POST_ACTIONS = new Set([
@@ -2718,6 +2724,11 @@ async function dispatchPost(envelope: PostEnvelope, req: Request): Promise<Respo
     case "deleteSeason": return handleDeleteSeason(envelope.data);
     case "deleteLeague": return handleDeleteLeague(envelope.data);
     case "upsertSeasonGroup": return handleUpsertSeasonGroup(envelope.data);
+    case "getPlayerOfYear": return jsonResponse(await getPlayerOfYear(db()));
+    case "setPlayerOfYearComps": {
+      const r = await setPlayerOfYearComps(db(), envelope.data);
+      return "error" in r ? errorResponse(String(r.error)) : jsonResponse(r);
+    }
     default: return errorResponse(`Unknown action: ${envelope.action}`, 400);
   }
 }
