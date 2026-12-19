@@ -43,9 +43,11 @@
     <script src="assets/js/utils/confirm-dialog.js"></script>
     <script src="assets/js/utils/formatters.js"></script>
     <script src="assets/js/utils/brief-message.js"></script>
+    <script src="assets/js/utils/image-compress.js"></script>
     <script src="assets/js/utils/image-loader.js"></script>
     <!-- Components -->
     <script src="assets/js/components/league-standings.js?v=20260915-rank"></script>
+    <script src="assets/js/components/result-slip-upload.js"></script>
     <script src="assets/js/utils/knockout-rounds.js"></script>
     <script src="assets/js/utils/knockout-bracket.js"></script>
     <script src="assets/js/components/knockout-renderer.js"></script>
@@ -129,6 +131,60 @@
               </div>
             </div>
           </div>
+
+          <dialog id="fixture-result-dialog" class="fixture-result-dialog" aria-labelledby="fixture-result-title" data-help="result.dialog">
+            <button type="button" class="help-toggle help-toggle--corner" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+            <form id="fixture-result-form" class="fixture-result-form">
+              <button type="button" id="fixture-result-approve" class="fixture-result-approve" hidden data-help="result.approve">Approve</button>
+              <h2 id="fixture-result-title" class="fixture-result-dialog__heading">Enter result</h2>
+              <p id="fixture-result-entered-by" class="fixture-result-entered-by" hidden></p>
+              <p id="fixture-result-approved-by" class="fixture-result-entered-by fixture-result-approved-by" hidden></p>
+              <input type="hidden" id="fixture-result-fixture-id" />
+              <input type="hidden" id="fixture-result-player-a-id" />
+              <input type="hidden" id="fixture-result-player-b-id" />
+              <p class="fixture-result-date-row">
+                <label for="fixture-result-date">Match date</label>
+                <span class="fixture-result-date-controls">
+                  <input type="text" id="fixture-result-date" required placeholder="31 Jan 2026" inputmode="text" autocomplete="off" spellcheck="false" data-help="result.date">
+                  <input type="date" id="fixture-result-date-picker" class="fixture-result-date-picker" aria-label="Choose match date" data-help="result.datePicker" />
+                </span>
+              </p>
+              <div class="fixture-result-player-block">
+                <div id="fixture-result-label-a" class="fixture-result-player-name"></div>
+                <div class="fixture-result-score-controls">
+                  <div id="fixture-frame-racks-a" class="fixture-frame-racks-host" data-frame-racks-for="a" role="group" aria-label="Frames scored" data-help="result.frames"></div>
+                  <div class="fixture-frame-score-num" id="fixture-result-score-a-display">0</div>
+                  <input type="hidden" id="fixture-result-score-a" value="0" />
+                </div>
+                <div class="fixture-breaks-entry fixture-breaks-entry--indented">
+                  <div class="fixture-breaks-entry__meta">
+                    <label for="fixture-breaks-field-a" class="fixture-breaks-entry__label">Breaks:</label>
+                  </div>
+                  <input type="text" id="fixture-breaks-field-a" class="fixture-breaks-entry__input" autocomplete="off" spellcheck="false" placeholder="e.g. 32, 47" data-help="result.breaks">
+                </div>
+              </div>
+              <div class="fixture-result-player-block">
+                <div id="fixture-result-label-b" class="fixture-result-player-name"></div>
+                <div class="fixture-result-score-controls">
+                  <div id="fixture-frame-racks-b" class="fixture-frame-racks-host" data-frame-racks-for="b" role="group" aria-label="Frames scored" data-help="result.frames"></div>
+                  <div class="fixture-frame-score-num" id="fixture-result-score-b-display">0</div>
+                  <input type="hidden" id="fixture-result-score-b" value="0" />
+                </div>
+                <div class="fixture-breaks-entry fixture-breaks-entry--indented">
+                  <div class="fixture-breaks-entry__meta">
+                    <label for="fixture-breaks-field-b" class="fixture-breaks-entry__label">Breaks:</label>
+                  </div>
+                  <input type="text" id="fixture-breaks-field-b" class="fixture-breaks-entry__input" autocomplete="off" spellcheck="false" placeholder="e.g. 32, 47" data-help="result.breaks">
+                </div>
+              </div>
+              <p id="fixture-result-msg" class="msg" hidden></p>
+              <div class="fixture-result-actions">
+                <button type="submit" class="btn fixture-result-btn fixture-result-btn--save" id="fixture-result-save" data-help="result.save"><span class="fixture-result-btn__text">Save</span></button>
+                <button type="button" id="fixture-result-slip-btn" class="result-slip-btn" aria-label="Result slip photo" data-help="result.slip"></button>
+                <button type="button" class="btn fixture-result-btn fixture-result-btn--cancel" id="fixture-result-cancel" data-help="result.cancel"><span class="fixture-result-btn__text">Cancel</span></button>
+              </div>
+            </form>
+          </dialog>
         </div>
       </article>
     </main>

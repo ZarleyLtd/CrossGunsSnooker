@@ -25,6 +25,9 @@
 .ko-bracket-match__name--interactive{cursor:pointer}
 .ko-bracket-match__name--interactive:hover,.ko-bracket-match__name--interactive:focus{outline:none;text-decoration:none}
 .ko-bracket-match__score{flex:0 0 auto;min-width:1.2rem;text-align:right;font-variation-settings:"wght" 600;color:#169179}
+/* A score the user may enter opens Enter result when tapped (also the "–" of an unplayed match). */
+.ko-bracket-match__score--enter{min-width:1.9rem;margin:-.25rem -.3rem -.25rem 0;padding:.2rem .45rem;text-align:center;border:1px dashed rgba(22,145,121,.7);border-radius:6px;cursor:pointer}
+.ko-bracket-match__score--enter:hover,.ko-bracket-match__score--enter:focus-visible{background:rgba(22,145,121,.25);border-style:solid;outline:none}
 .ko-bracket-connector{flex:0 0 2rem;scroll-snap-align:none;padding:2.5rem 0 0;box-sizing:border-box;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 .ko-bracket-connector__arena{position:relative;width:100%;height:100%;overflow:visible}
 .ko-bracket-connector__svg{display:block;width:100%;height:100%;overflow:visible}

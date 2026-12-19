@@ -305,7 +305,27 @@ var KnockoutBracket = (function () {
     return 'M0,' + yL + ' H12 V' + yR + ' H32';
   }
 
-  function renderMatchCard(match, winnersByCode, winnerIdsByCode) {
+  /** Tapping a score (or its "–") opens the Enter result dialog for the match. */
+  function bindEnterScore(scoreEl, openResult, label) {
+    scoreEl.classList.add('ko-bracket-match__score--enter');
+    scoreEl.setAttribute('role', 'button');
+    scoreEl.setAttribute('tabindex', '0');
+    scoreEl.setAttribute('data-help', 'bracket.enterScore');
+    scoreEl.setAttribute('aria-label', label);
+    scoreEl.removeAttribute('aria-hidden');
+    function onActivate(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openResult();
+    }
+    scoreEl.addEventListener('click', onActivate);
+    scoreEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') onActivate(e);
+    });
+  }
+
+  /** resultOpener(match), when given, returns a function if this user may enter the result. */
+  function renderMatchCard(match, winnersByCode, winnerIdsByCode, resultOpener) {
     var card = document.createElement('article');
     card.className = 'ko-bracket-match';
     card.setAttribute('data-help', 'bracket.match');
@@ -314,6 +334,10 @@ var KnockoutBracket = (function () {
 
     var sc = parseScores(match);
     var matchDate = match['Match Date'] || '';
+    var openResult = typeof resultOpener === 'function' ? resultOpener(match) : null;
+    if (openResult) card.classList.add('ko-bracket-match--enterable');
+    var names = [];
+    var scoreEls = [];
     [
       { slot: 'a', score: sc.scoreA, win: sc.hasResult && sc.scoreA > sc.scoreB },
       { slot: 'b', score: sc.scoreB, win: sc.hasResult && sc.scoreB > sc.scoreA },
@@ -349,6 +373,7 @@ var KnockoutBracket = (function () {
       nameEl.className = 'ko-bracket-match__name';
       nameEl.textContent = displayName;
       nameEl.setAttribute('data-match-date', matchDate);
+      names.push(displayName);
 
       if (playerId) {
         nameEl.setAttribute('data-player-id', playerId);
@@ -377,16 +402,24 @@ var KnockoutBracket = (function () {
       score.textContent =
         sc.hasResult && row.score != null ? String(row.score) : '–';
       if (!sc.hasResult) score.setAttribute('aria-hidden', 'true');
+      scoreEls.push(score);
 
       line.appendChild(nameEl);
       line.appendChild(score);
       card.appendChild(line);
     });
 
+    if (openResult) {
+      var label = (sc.hasResult ? 'Change result for ' : 'Enter result for ') + names.join(' vs ');
+      scoreEls.forEach(function (el) {
+        bindEnterScore(el, openResult, label);
+      });
+    }
+
     return card;
   }
 
-  function renderStageColumn(stage, layoutSlots, winnersByCode, winnerIdsByCode) {
+  function renderStageColumn(stage, layoutSlots, winnersByCode, winnerIdsByCode, resultOpener) {
     var col = document.createElement('div');
     col.className = 'ko-bracket-stage';
     col.setAttribute('data-stage', stage.stageKey);
@@ -399,7 +432,7 @@ var KnockoutBracket = (function () {
     list.className = 'ko-bracket-stage__list';
 
     stage.matches.forEach(function (match) {
-      list.appendChild(renderMatchCard(match, winnersByCode, winnerIdsByCode));
+      list.appendChild(renderMatchCard(match, winnersByCode, winnerIdsByCode, resultOpener));
     });
 
     var arena = document.createElement('div');
@@ -703,7 +736,9 @@ var KnockoutBracket = (function () {
       if (idx > 0) {
         scrollTrack.appendChild(renderConnector(stages[idx - 1], stage, layoutSlots));
       }
-      scrollTrack.appendChild(renderStageColumn(stage, layoutSlots, winnersByCode, winnerIdsByCode));
+      scrollTrack.appendChild(
+        renderStageColumn(stage, layoutSlots, winnersByCode, winnerIdsByCode, trackOptions.resultOpener)
+      );
     });
 
     viewport.appendChild(scrollTrack);
@@ -801,6 +836,7 @@ var KnockoutBracket = (function () {
         renderTrack(track, root, winnersByCode, winnerIdsByCode, {
           stageNav: stageNav,
           trackLabel: track.label || '',
+          resultOpener: options.resultOpener,
         });
       });
     },
