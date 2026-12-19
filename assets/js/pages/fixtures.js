@@ -1025,6 +1025,109 @@ var FixturesPage = {
     return slotReady('a') && slotReady('b') && !!labelA && !!labelB;
   },
 
+  /**
+   * Puts the data-* attributes the result dialog reads (openResultDialog) on `el` and returns
+   * what was worked out. `options` as for renderGroups (isKnockout, winnersByCode, winnerIdsByCode).
+   */
+  applyResultRowData: function (el, match, options) {
+    options = options || {};
+    var isKnockout = !!options.isKnockout;
+    var winnersByCode = options.winnersByCode || {};
+    var winnerIdsByCode = options.winnerIdsByCode || {};
+
+    var fid = String(match.fixtureId || '').trim();
+    var slotIdA = String(match.playerAId || '').trim();
+    var slotIdB = String(match.playerBId || '').trim();
+    var pidA = slotIdA;
+    var pidB = slotIdB;
+    if (isKnockout && typeof KnockoutRounds !== 'undefined' && KnockoutRounds.resolvedPlayerId) {
+      pidA = KnockoutRounds.resolvedPlayerId(match, 'a', winnerIdsByCode) || slotIdA;
+      pidB = KnockoutRounds.resolvedPlayerId(match, 'b', winnerIdsByCode) || slotIdB;
+    }
+    el.setAttribute('data-fixture-id', fid);
+    el.setAttribute('data-player-a-id', pidA);
+    el.setAttribute('data-player-b-id', pidB);
+    var nameA = this.knockoutPlayerLabel(match, 'a', winnersByCode);
+    var nameB = this.knockoutPlayerLabel(match, 'b', winnersByCode);
+    if (!isKnockout) {
+      nameA = match['Player A'] || '';
+      nameB = match['Player B'] || '';
+    }
+    el.setAttribute('data-player-a-name', nameA);
+    el.setAttribute('data-player-b-name', nameB);
+    el.setAttribute('data-match-date', match['Match Date'] || '');
+    el.setAttribute('data-best-of', String(this.normalizeBestOf(match.bestOf)));
+    var resultReady = this.fixtureResultReady(match, isKnockout, winnersByCode);
+    el.setAttribute('data-result-ready', resultReady ? 'true' : 'false');
+    var enteredBy = String(match.resultEnteredBy || '').trim();
+    if (enteredBy) el.setAttribute('data-result-entered-by', enteredBy);
+    var approvedBy = String(match.resultApprovedBy || '').trim();
+    if (approvedBy) el.setAttribute('data-result-approved-by', approvedBy);
+    if (match.resultApprovedAt) {
+      el.setAttribute('data-result-approved-at', match.resultApprovedAt);
+    }
+    el.setAttribute('data-result-posted-at', match.resultPostedAt || '');
+    var unapproved = this.isUnapprovedResult(match);
+    if (unapproved) el.setAttribute('data-result-approved', 'false');
+    // A recorded result (the home page draw can open one) fills in the dialog's frames.
+    var hasResult = !!(match['Result'] && String(match['Result']).trim());
+    if (hasResult) {
+      var sa = match.scoreA != null && match.scoreA !== '' ? Number(match.scoreA) : NaN;
+      var sb = match.scoreB != null && match.scoreB !== '' ? Number(match.scoreB) : NaN;
+      if (!Number.isFinite(sa) || !Number.isFinite(sb)) {
+        var parts = String(match['Result']).split('-');
+        sa = parseInt(parts[0], 10);
+        sb = parseInt(parts[1], 10);
+      }
+      if (Number.isFinite(sa) && Number.isFinite(sb)) {
+        el.setAttribute('data-prefill-score-a', String(sa));
+        el.setAttribute('data-prefill-score-b', String(sb));
+      }
+      el.setAttribute('data-had-result', '1');
+    }
+
+    return {
+      fid: fid,
+      pidA: pidA,
+      pidB: pidB,
+      nameA: nameA,
+      nameB: nameB,
+      unapproved: unapproved,
+      resultReady: resultReady,
+    };
+  },
+
+  /** renderGroups-style options for a knockout comp's full fixture list (the home page draw). */
+  knockoutResultOptions: function (fixtures) {
+    var data = fixtures || [];
+    var KR = typeof KnockoutRounds !== 'undefined' ? KnockoutRounds : null;
+    return {
+      isKnockout: true,
+      winnersByCode: KR ? KR.buildRoundWinnersMap(data) : {},
+      winnerIdsByCode: KR && KR.buildRoundWinnerIdsMap ? KR.buildRoundWinnerIdsMap(data) : {},
+    };
+  },
+
+  /**
+   * Result entry from outside the fixtures list (the home page draw). Returns null when this
+   * user can't enter this match's result (same rule as the V button), else a function that
+   * opens the Enter result dialog for it.
+   */
+  resultOpenerForMatch: function (match, options) {
+    if (!match || !document.getElementById('fixture-result-dialog')) return null;
+    var row = document.createElement('div');
+    var info = this.applyResultRowData(row, match, options);
+    if (!info.fid || !info.resultReady) return null;
+    if (!this.canOpenResult(info.pidA, info.pidB, match.resultPostedAt || '', info.unapproved)) {
+      return null;
+    }
+    var self = this;
+    return function () {
+      self.bindResultDialog();
+      self.openResultDialog(row);
+    };
+  },
+
   renderGroups: function (container, grouped, orderedWeeks, options) {
     var self = this;
     options = options || {};
@@ -1065,44 +1168,14 @@ var FixturesPage = {
         div.style.margin = '0.3em 0';
         div.style.fontSize = '1.05em';
 
-        var fid = String(match.fixtureId || '').trim();
-        var slotIdA = String(match.playerAId || '').trim();
-        var slotIdB = String(match.playerBId || '').trim();
-        var pidA = slotIdA;
-        var pidB = slotIdB;
-        if (
-          isKnockout &&
-          typeof KnockoutRounds !== 'undefined' &&
-          KnockoutRounds.resolvedPlayerId
-        ) {
-          pidA = KnockoutRounds.resolvedPlayerId(match, 'a', winnerIdsByCode) || slotIdA;
-          pidB = KnockoutRounds.resolvedPlayerId(match, 'b', winnerIdsByCode) || slotIdB;
-        }
-        div.setAttribute('data-fixture-id', fid);
-        div.setAttribute('data-player-a-id', pidA);
-        div.setAttribute('data-player-b-id', pidB);
-        var nameA = self.knockoutPlayerLabel(match, 'a', winnersByCode);
-        var nameB = self.knockoutPlayerLabel(match, 'b', winnersByCode);
-        if (!isKnockout) {
-          nameA = match['Player A'] || '';
-          nameB = match['Player B'] || '';
-        }
-        div.setAttribute('data-player-a-name', nameA);
-        div.setAttribute('data-player-b-name', nameB);
-        div.setAttribute('data-match-date', match['Match Date'] || '');
-        div.setAttribute('data-best-of', String(self.normalizeBestOf(match.bestOf)));
-        var resultReady = self.fixtureResultReady(match, isKnockout, winnersByCode);
-        div.setAttribute('data-result-ready', resultReady ? 'true' : 'false');
-        var enteredBy = String(match.resultEnteredBy || '').trim();
-        if (enteredBy) div.setAttribute('data-result-entered-by', enteredBy);
-        var approvedBy = String(match.resultApprovedBy || '').trim();
-        if (approvedBy) div.setAttribute('data-result-approved-by', approvedBy);
-        if (match.resultApprovedAt) {
-          div.setAttribute('data-result-approved-at', match.resultApprovedAt);
-        }
-        div.setAttribute('data-result-posted-at', match.resultPostedAt || '');
-        var unapproved = self.isUnapprovedResult(match);
-        if (unapproved) div.setAttribute('data-result-approved', 'false');
+        var info = self.applyResultRowData(div, match, options);
+        var fid = info.fid;
+        var pidA = info.pidA;
+        var pidB = info.pidB;
+        var nameA = info.nameA;
+        var nameB = info.nameB;
+        var unapproved = info.unapproved;
+        var resultReady = info.resultReady;
 
         var matchDate = match['Match Date'] || '';
         var playerA = self.makePlayerNameEl(nameA, pidA, matchDate, 'right');

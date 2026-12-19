@@ -197,6 +197,10 @@ window.CrossGunsHelpCatalog = {
       title: 'Tie',
       body: 'One match in this round: the two players, or the place they come from, and the frames if a score is in.'
     },
+    'bracket.enterScore': {
+      title: 'Enter result',
+      body: 'Opens Enter result for this match, with the frames filled in if a score is in. It shows on a match you may enter once both players are known: one you play in (until 24 hours after the result is posted), or any match in Admin Mode or as an approver.'
+    },
 
     'fixtures.week': {
       title: 'Week or round',

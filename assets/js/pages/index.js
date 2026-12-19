@@ -75,7 +75,10 @@ const IndexPage = {
     card.appendChild(bracket);
 
     if (typeof KnockoutBracket !== 'undefined') {
-      KnockoutBracket.render(bracket, fixtures, { stageNav: true });
+      KnockoutBracket.render(bracket, fixtures, {
+        stageNav: true,
+        resultOpener: IndexPage.resultOpener(fixtures),
+      });
     } else if (typeof KnockoutRounds !== 'undefined' && typeof KnockoutRenderer !== 'undefined') {
       var rounds = KnockoutRounds.groupFixtures(fixtures, true);
       if (!rounds.length) {
@@ -102,6 +105,36 @@ const IndexPage = {
     }
 
     return card;
+  },
+
+  /** Lets the draw open Enter result for matches this user may enter (see FixturesPage). */
+  resultOpener: function (fixtures) {
+    if (typeof FixturesPage === 'undefined' || !FixturesPage.resultOpenerForMatch) return null;
+    if (!document.getElementById('fixture-result-dialog')) return null;
+    var options = FixturesPage.knockoutResultOptions(fixtures);
+    return function (match) {
+      return FixturesPage.resultOpenerForMatch(match, options);
+    };
+  },
+
+  /** Redraws the cards (after a result is saved, or sign-in / Admin Mode changes). */
+  refresh: function () {
+    if (IndexPage._refreshing) {
+      IndexPage._refreshAgain = true;
+      return;
+    }
+    IndexPage._refreshing = true;
+    IndexPage.renderCarousel()
+      .catch(function (e) {
+        console.error(e);
+      })
+      .then(function () {
+        IndexPage._refreshing = false;
+        if (IndexPage._refreshAgain) {
+          IndexPage._refreshAgain = false;
+          IndexPage.refresh();
+        }
+      });
   },
 
   esc: function (s) {
@@ -329,6 +362,16 @@ const IndexPage = {
   init: async function () {
     var root = document.getElementById('home-carousel');
     if (!root) return;
+
+    if (typeof FixturesPage !== 'undefined' && document.getElementById('fixture-result-dialog')) {
+      FixturesPage.bindResultDialog();
+      FixturesPage.ensureHandicapsLoaded();
+      window.addEventListener(FixturesPage.RESULT_SAVED_EVENT, IndexPage.refresh);
+      window.addEventListener(FixturesPage.adminModeEvent(), IndexPage.refresh);
+      if (typeof PlayerSession !== 'undefined' && PlayerSession.EVENT_NAME) {
+        window.addEventListener(PlayerSession.EVENT_NAME, IndexPage.refresh);
+      }
+    }
 
     await CurrentCompetition.whenReady(function () {
       return IndexPage.renderCarousel();
