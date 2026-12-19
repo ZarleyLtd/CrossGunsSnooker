@@ -751,6 +751,22 @@ window.CrossGunsHelpCatalog = {
       title: 'Approver',
       body: 'Gives or removes approver rights. An approver can enter, edit, and approve any match. Those scores are approved as soon as they are saved.'
     },
+    'accounts.linkPlayer': {
+      title: 'Link to player',
+      body: 'Links this account to a player, moves it to another player, or takes its player off (Not a player). The linked player can enter results and breaks for their own matches. The list shows players who have no account yet. Linking cancels that player\'s unused invite. Results already entered are not changed.'
+    },
+    'accounts.linkSelect': {
+      title: 'Player for this account',
+      body: 'Choose the player this account belongs to, or Not a player. Only players without an account are listed.'
+    },
+    'accounts.linkSave': {
+      title: 'Save',
+      body: 'Saves the player for this account, after you confirm. It applies straight away.'
+    },
+    'accounts.linkCancel': {
+      title: 'Cancel',
+      body: 'Closes the player list without changing anything.'
+    },
     'accounts.reset': {
       title: 'Make reset code',
       body: 'For a player who has forgotten their password. Makes a one-time reset code and shows it with a link to send. The link opens Reset password with their nickname and the code filled in. It lasts 24 hours.'

@@ -1,10 +1,21 @@
 // Admin — accounts, invites (each names a player, or none for a non-player account that may be an
-// approver or an admin) and password reset codes.
+// approver or an admin), password reset codes, and linking an account to a player (setAccountPlayer).
 // New codes are shown once in CodeDialog (components/code-dialog.js), with a message to share.
 
 var AdminAccountsPage = (function () {
   /** The invite picker's choice for an account that is not a player. */
   var NON_PLAYER = '__non_player__';
+
+  /** Players who can get an account: no account yet, and not a walkover or winner-of slot. */
+  function openPlayers(players) {
+    return (players || [])
+      .filter(function (p) {
+        return p && p.playerId && !p.claimed && String(p.playerId).indexOf('wo:') !== 0;
+      })
+      .sort(function (a, b) {
+        return String(a.playerName || a.playerId).localeCompare(String(b.playerName || b.playerId));
+      });
+  }
 
   function roleName(role) {
     return role === 'admin' ? 'Admin' : role === 'approver' ? 'Approver' : '';
@@ -24,6 +35,8 @@ var AdminAccountsPage = (function () {
 
   var self = {
     accounts: [],
+    invites: [],
+    players: [],
     openAccountId: '',
 
     adminEvt: function () {
@@ -64,6 +77,21 @@ var AdminAccountsPage = (function () {
           me.toggleApprover();
         });
       }
+      if (this.el.linkBtn) {
+        this.el.linkBtn.addEventListener('click', function () {
+          me.openPlayerPick();
+        });
+      }
+      if (this.el.linkSave) {
+        this.el.linkSave.addEventListener('click', function () {
+          me.savePlayerLink();
+        });
+      }
+      if (this.el.linkCancel) {
+        this.el.linkCancel.addEventListener('click', function () {
+          me.closePlayerPick();
+        });
+      }
       if (this.el.resetBtn) {
         this.el.resetBtn.addEventListener('click', function () {
           me.issueReset();
@@ -102,6 +130,11 @@ var AdminAccountsPage = (function () {
         accountHint: document.getElementById('adminAcAccountHint'),
         toggleAdmin: document.getElementById('adminAcToggleAdmin'),
         toggleApprover: document.getElementById('adminAcToggleApprover'),
+        linkBtn: document.getElementById('adminAcLinkPlayer'),
+        linkPick: document.getElementById('adminAcLinkPick'),
+        linkSelect: document.getElementById('adminAcLinkSelect'),
+        linkSave: document.getElementById('adminAcLinkSave'),
+        linkCancel: document.getElementById('adminAcLinkCancel'),
         resetBtn: document.getElementById('adminAcReset'),
         disableBtn: document.getElementById('adminAcDisable'),
         deleteBtn: document.getElementById('adminAcDelete'),
@@ -136,9 +169,11 @@ var AdminAccountsPage = (function () {
       // The picker loads on its own, so a failing list never leaves it on "Loading players…".
       var players = ApiClient.get({ action: 'getPlayers' })
         .then(function (data) {
-          me.renderPlayerPicker((data && data.players) || []);
+          me.players = (data && data.players) || [];
+          me.renderPlayerPicker(me.players);
         })
         .catch(function () {
+          me.players = [];
           if (me.el.player) me.el.player.innerHTML = '<option value="">Could not load players</option>';
         });
       var lists = Promise.all([ApiClient.post('listAccounts', {}), ApiClient.post('listInvites', {})])
@@ -146,7 +181,8 @@ var AdminAccountsPage = (function () {
           me.flash('', false);
           me.accounts = results[0].accounts || [];
           me.renderAccounts(me.accounts);
-          me.renderInvites(results[1].invites || []);
+          me.invites = results[1].invites || [];
+          me.renderInvites(me.invites);
           if (me.openAccountId) me.refreshOpenAccount(true);
         })
         .catch(function (err) {
@@ -248,13 +284,7 @@ var AdminAccountsPage = (function () {
       var select = this.el.player;
       if (!select) return;
       var keep = select.value;
-      var open = players
-        .filter(function (p) {
-          return p && p.playerId && !p.claimed && String(p.playerId).indexOf('wo:') !== 0;
-        })
-        .sort(function (a, b) {
-          return String(a.playerName || a.playerId).localeCompare(String(b.playerName || b.playerId));
-        });
+      var open = openPlayers(players);
       select.innerHTML =
         '<option value="">' + (open.length ? 'Choose a player' : 'Every player has an account') + '</option>' +
         '<option value="' + NON_PLAYER + '">Non-player</option>' +
@@ -330,6 +360,11 @@ var AdminAccountsPage = (function () {
         this.el.toggleApprover.textContent = account.isApprover ? 'Remove approver' : 'Make approver';
         this.el.toggleApprover.hidden = !!account.disabled;
       }
+      if (this.el.linkBtn) {
+        this.el.linkBtn.textContent = account.playerId ? 'Change player' : 'Link to player';
+        this.el.linkBtn.hidden = !!account.disabled;
+      }
+      this.closePlayerPick();
       if (this.el.resetBtn) this.el.resetBtn.hidden = !!account.disabled;
       if (this.el.disableBtn) this.el.disableBtn.hidden = !!account.disabled;
       if (this.el.deleteBtn) this.el.deleteBtn.hidden = !account.disabled;
@@ -424,6 +459,107 @@ var AdminAccountsPage = (function () {
         })
         .catch(function (err) {
           me.dialogMsg(err.message || 'Could not update approver', true);
+        });
+    },
+
+    /** The list under Link to player: the account's own player first, then players with no account. */
+    openPlayerPick: function () {
+      var account = this.accountById(this.openAccountId);
+      var select = this.el.linkSelect;
+      if (!account || account.disabled || !select || !this.el.linkPick) return;
+      var open = openPlayers(this.players).filter(function (p) {
+        return String(p.playerId) !== String(account.playerId);
+      });
+      var html = '';
+      if (account.playerId) {
+        html += '<option value="' + esc(account.playerId) + '">' + esc(account.playerName || account.playerId) + '</option>';
+      } else {
+        html += '<option value="">' + (open.length ? 'Choose a player' : 'Every player has an account') + '</option>';
+      }
+      html += open
+        .map(function (p) {
+          return '<option value="' + esc(p.playerId) + '">' + esc(p.playerName || p.playerId) + '</option>';
+        })
+        .join('');
+      if (account.playerId) html += '<option value="' + NON_PLAYER + '">Not a player</option>';
+      select.innerHTML = html;
+      select.value = account.playerId ? String(account.playerId) : '';
+      this.el.linkPick.hidden = false;
+      if (this.el.linkBtn) this.el.linkBtn.hidden = true;
+      this.dialogMsg('', false);
+      select.focus();
+    },
+
+    closePlayerPick: function () {
+      if (this.el.linkPick) this.el.linkPick.hidden = true;
+      var account = this.accountById(this.openAccountId);
+      if (this.el.linkBtn) this.el.linkBtn.hidden = !account || !!account.disabled;
+    },
+
+    savePlayerLink: function () {
+      var me = this;
+      var account = this.accountById(this.openAccountId);
+      if (!account || !this.el.linkSelect) return;
+      var choice = this.el.linkSelect.value;
+      var current = account.playerId ? String(account.playerId) : '';
+      var playerId = choice === NON_PLAYER ? '' : choice;
+      if (!playerId && choice !== NON_PLAYER) {
+        this.dialogMsg('Choose a player, or Cancel.', true);
+        return;
+      }
+      if (playerId === current) {
+        this.closePlayerPick();
+        return;
+      }
+      var newName = '';
+      if (playerId) {
+        var picked = this.players.find(function (p) { return String(p.playerId) === playerId; });
+        newName = (picked && (picked.playerName || picked.playerId)) || playerId;
+      }
+      var oldName = account.playerName || current;
+      var hasInvite = !!playerId && this.invites.some(function (invite) {
+        return invite.purpose === 'register' && String(invite.playerId || '') === playerId;
+      });
+      var title;
+      var message;
+      if (!current) {
+        title = 'Link ' + account.handle + ' to ' + newName + '?';
+        message = 'They will be able to enter results for ' + newName + '\'s matches.' +
+          (account.isAdmin || account.isApprover ? '' : ' Scores they enter wait for approval.');
+      } else if (playerId) {
+        title = 'Change ' + account.handle + ' from ' + oldName + ' to ' + newName + '?';
+        message = 'They will enter results for ' + newName + '\'s matches, not ' + oldName + '\'s. ' +
+          'Results already entered keep the name they were entered under.';
+      } else {
+        title = 'Take ' + oldName + ' off ' + account.handle + '?';
+        message = 'They will no longer be able to enter results for ' + oldName + '\'s matches. ' +
+          oldName + ' can then be invited again or linked to another account.';
+      }
+      if (hasInvite) message += ' ' + newName + '\'s unused invite will be cancelled.';
+      ConfirmDialog.show({
+        title: title,
+        message: message,
+        confirmLabel: playerId ? (current ? 'Change player' : 'Link') : 'Take off',
+        danger: !playerId,
+      })
+        .then(function (ok) {
+          if (!ok) return;
+          me.dialogMsg('Saving…', false);
+          return ApiClient.post('setAccountPlayer', { accountId: account.id, playerId: playerId })
+            .then(function (r) {
+              return me.load().then(function () {
+                var name = (r && r.playerName) || newName;
+                var text = playerId
+                  ? account.handle + ' is now linked to ' + name + '.'
+                  : account.handle + ' is no longer linked to a player.';
+                if (r && r.cancelledInvites) text += ' Their unused invite was cancelled.';
+                me.dialogMsg(text, false);
+                me.flash(text, false);
+              });
+            });
+        })
+        .catch(function (err) {
+          me.dialogMsg(err.message || 'Could not change the player', true);
         });
     },
 

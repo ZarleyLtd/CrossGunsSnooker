@@ -36,7 +36,8 @@
 // sessionToken; changePassword ends the account's other sessions). Admin only:
 // issueInvite { purpose: register, playerId } or { purpose: reset, accountId }, listInvites,
 // revokeInvite, listAccounts, disableAccount, deleteAccount (disabled accounts only; frees the
-// player), setAccountAdmin, setAccountApprover.
+// player), setAccountAdmin, setAccountApprover, setAccountPlayer { accountId, playerId } (links,
+// moves or, with playerId "", takes off the account's player; cancels the player's unused invites).
 // People see "nickname"; the API field stays `handle`.
 //
 // Feedback reports (feedback.ts; sessionToken, admin accounts only for now):
@@ -72,6 +73,7 @@ import {
   revokeInvite,
   setAccountAdmin,
   setAccountApprover,
+  setAccountPlayer,
   signOutAccount,
   whoAmIAccount,
   withinResultWindow,
@@ -1308,6 +1310,7 @@ const ADMIN_POST_ACTIONS = new Set([
   "deleteAccount",
   "setAccountAdmin",
   "setAccountApprover",
+  "setAccountPlayer",
   "getPlayerOfYear",
   "setPlayerOfYearComps",
 ]);
@@ -2650,6 +2653,8 @@ async function dispatchAdminAccount(envelope: PostEnvelope): Promise<Response> {
         return accountResult(await setAccountAdmin(sql, envelope.data));
       case "setAccountApprover":
         return accountResult(await setAccountApprover(sql, envelope.data));
+      case "setAccountPlayer":
+        return accountResult(await setAccountPlayer(sql, envelope.data));
       default:
         return errorResponse(`Unknown action: ${envelope.action}`, 400);
     }
@@ -2703,7 +2708,8 @@ async function dispatchPost(envelope: PostEnvelope, req: Request): Promise<Respo
     envelope.action === "disableAccount" ||
     envelope.action === "deleteAccount" ||
     envelope.action === "setAccountAdmin" ||
-    envelope.action === "setAccountApprover"
+    envelope.action === "setAccountApprover" ||
+    envelope.action === "setAccountPlayer"
   ) {
     return dispatchAdminAccount(envelope);
   }

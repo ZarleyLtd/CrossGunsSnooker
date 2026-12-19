@@ -1050,6 +1050,13 @@
 .admin-ac-dialog__actions { display: flex; flex-direction: column; align-items: stretch; gap: 0.65rem; margin: 0 0 0.5rem; }
 .admin-ac-dialog__actions > .admin-ac-btn, .admin-ac-dialog__actions > .btn + .btn { margin: 0; width: 100%; align-self: stretch; justify-content: center; }
 .admin-ac-code__actions > .btn + .btn { margin: 0; }
+/* Link to player: the list opens under its button, inside the account dialog. */
+.admin-ac-link[hidden] { display: none !important; }
+.admin-ac-link { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.65rem; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 6px; }
+.admin-ac-link label { margin: 0; font-weight: 600; }
+.admin-ac-link select { width: 100%; min-width: 0; }
+.admin-ac-link__actions { display: flex; gap: 0.5rem; }
+.admin-ac-link__actions > .admin-ac-btn { flex: 1 1 0; min-width: 0; margin: 0; }
 .admin-modal--dark .admin-ac-dialog__meta { color: var(--text-color); }
 @media (max-width: 40rem) { .admin-player-picks.admin-item-list > div.admin-ac-row { grid-template-columns: minmax(0, 1fr); } .admin-ac-row > .admin-ac-btn { justify-self: stretch; width: 100%; } }
 
