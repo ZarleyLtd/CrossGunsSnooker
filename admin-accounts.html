@@ -143,6 +143,15 @@
               <div class="admin-ac-dialog__actions">
                 <button type="button" class="btn admin-ac-btn" id="adminAcToggleAdmin" data-help="accounts.admin">Make admin</button>
                 <button type="button" class="btn admin-ac-btn" id="adminAcToggleApprover" data-help="accounts.approver">Make approver</button>
+                <button type="button" class="btn admin-ac-btn" id="adminAcLinkPlayer" data-help="accounts.linkPlayer">Link to player</button>
+                <div class="admin-ac-link" id="adminAcLinkPick" hidden>
+                  <label for="adminAcLinkSelect">Player for this account</label>
+                  <select id="adminAcLinkSelect" data-help="accounts.linkSelect"></select>
+                  <div class="admin-ac-link__actions">
+                    <button type="button" class="btn admin-ac-btn" id="adminAcLinkSave" data-help="accounts.linkSave">Save</button>
+                    <button type="button" class="btn admin-ac-btn" id="adminAcLinkCancel" data-help="accounts.linkCancel">Cancel</button>
+                  </div>
+                </div>
                 <button type="button" class="btn admin-ac-btn" id="adminAcReset" data-help="accounts.reset">Make reset code</button>
                 <button type="button" class="btn admin-ac-btn btn-danger" id="adminAcDisable" data-help="accounts.disable">Disable account</button>
                 <button type="button" class="btn admin-ac-btn btn-danger" id="adminAcDelete" data-help="accounts.delete" hidden>Delete account</button>

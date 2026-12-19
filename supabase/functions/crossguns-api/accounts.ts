@@ -420,9 +420,12 @@ export async function whoAmIAccount(sql: Sql, token: unknown) {
   return publicAccount(row);
 }
 
-/** Who a player is, for invites: refuses walkovers, unknown players and players with an account. */
-async function invitablePlayer(sql: Sql, playerId: string) {
-  if (!playerId) throw new ApiError("Choose the player this invite is for");
+/**
+ * Who a player is, for invites and for linking an account: refuses walkovers and winner-of
+ * placeholders (both "wo:"), unknown players and players with an account.
+ */
+async function invitablePlayer(sql: Sql, playerId: string, missing = "Choose the player this invite is for") {
+  if (!playerId) throw new ApiError(missing);
   if (playerId.startsWith("wo:")) throw new ApiError("Choose one of the players already in the league.");
   const rows = await sql`
     select p.player_id, p.player_name,
@@ -626,6 +629,7 @@ export async function listInvites(sql: Sql) {
     expiresAt: row.expires_at,
     createdAt: row.created_at,
     handle: row.handle,
+    playerId: row.purpose === "register" && row.player_id ? String(row.player_id) : "",
     playerName: row.player_name,
     nonPlayer: row.purpose === "register" && !row.player_id,
     role: row.purpose === "register" && !row.player_id ? (grantRole(row.grant_role) ?? "") : "",
@@ -751,4 +755,69 @@ export async function setAccountApprover(sql: Sql, data: Record<string, unknown>
     isAdmin: flagBool(rows[0].is_admin),
     isApprover: flagBool(rows[0].is_approver),
   };
+}
+
+/**
+ * Links an account to a player, moves it to another player, or (playerId "") takes its player off.
+ * The account's sessions stay: each request reads the account's player afresh. The new player's
+ * unused register invites are cancelled, because they could no longer register. Results, breaks
+ * and handicaps don't refer to accounts and are not touched.
+ */
+export async function setAccountPlayer(sql: Sql, data: Record<string, unknown>) {
+  const accountId = String(data.accountId ?? "").trim();
+  if (!accountId) throw new ApiError("accountId required");
+  const wanted = String(data.playerId ?? "").trim();
+  try {
+    return await sql.begin(async (tx: Sql) => {
+      const rows = await tx`
+        select id, player_id, disabled_at
+        from crossguns.accounts
+        where id = ${accountId}::uuid
+        for update
+      `;
+      const account = rows[0];
+      if (!account) throw new ApiError("Account not found", 404);
+      if (account.disabled_at) throw new ApiError("This account is disabled.", 409);
+      const current = playerIdOf(account.player_id);
+      if (wanted === current) {
+        let playerName = "";
+        if (current) {
+          const names = await tx`select player_name from crossguns.players where player_id = ${current}`;
+          playerName = String(names[0]?.player_name ?? "");
+        }
+        return { ok: true, playerId: current, playerName, cancelledInvites: 0 };
+      }
+      if (!wanted) {
+        await tx`
+          update crossguns.accounts
+          set player_id = null, updated_at = now()
+          where id = ${accountId}::uuid
+        `;
+        return { ok: true, playerId: "", playerName: "", cancelledInvites: 0 };
+      }
+      const player = await invitablePlayer(tx, wanted, "Choose a player");
+      await tx`
+        update crossguns.accounts
+        set player_id = ${player.playerId}, updated_at = now()
+        where id = ${accountId}::uuid
+      `;
+      const cancelled = await tx`
+        update crossguns.invites
+        set used_at = now()
+        where purpose = 'register'
+          and player_id = ${player.playerId}
+          and used_at is null
+        returning id
+      `;
+      return {
+        ok: true,
+        playerId: player.playerId,
+        playerName: player.playerName,
+        cancelledInvites: cancelled.length,
+      };
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new ApiError("That player already has an account.", 409);
+    throw err;
+  }
 }
