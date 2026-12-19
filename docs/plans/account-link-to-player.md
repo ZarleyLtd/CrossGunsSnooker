@@ -1,6 +1,6 @@
 # Admin: link an account to a player
 
-Status: **built** on branch `account-link-player` (19 Dec 2026), not committed. The four decisions below were taken as recommended. `crossguns-api` is not yet deployed with `setAccountPlayer`.
+Status: **built and merged** (PR #17, 19 Dec 2026). `crossguns-api` is deployed with `setAccountPlayer`. The four decisions below were taken as recommended. Still to do: the browser checks under *Check*.
 
 ## Why
 
